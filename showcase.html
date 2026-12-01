@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青穗 · 界面预览</title>
+
+<!--
+  ==========================================================================
+  青穗 · 微信小程序高保真静态预览
+  --------------------------------------------------------------------------
+  · 单文件、纯静态：无外链图片 / 字体 / CDN / JS，离线双击即可查看
+  · 尺寸口径：小程序 1rpx = 屏宽 / 750，手机宽 390px → 1rpx ≈ 0.52px
+    所有样式值均由 WXSS 的 rpx 数值 × 0.52 换算，注释里保留原始 rpx
+  · 屏幕：首页 / 账单·明细 / 账单·分析 / 记账 / 攒钱 / 我的（共 6 屏）
+  · 数据口径（2026 年 12 月，演示日 = 12 月 30 日 周三）：
+      预算 2000，支出 1732.60（87%），收入 2200 + 380 = 2580，结余 847.40
+      剩余可用 267.40 → 显示 ¥267；日均 1732.60 / 30 = 57.75 → ¥58
+      剩余天数 31 - 30 + 1 = 2
+      攒钱 640 + 215 + 1350 = 2205；累计 168 笔；本月记账 23 天；连记 7 天
+  ==========================================================================
+-->
+
+<style>
+/* ==========================================================
+   0. 设计令牌（对应 app.wxss page{} 内的变量）
+   ========================================================== */
+:root{
+  /* 单位 */
+  --r: 0.52px;                 /* 1rpx */
+
+  /* 主色板（页面底部色卡同源） */
+  --paper: #F4F1E9;            /* 纸白：页面底色 */
+  --card:  #FFFFFF;            /* 卡片白 */
+  --ink:   #1B2A24;            /* 墨黑：正文字色 */
+  --ink-2: #4C5C55;            /* 次级文字 */
+  --muted: #8C978F;            /* 弱化文字 */
+  --line:  #E9E4D9;            /* 分隔线 */
+  --green: #1E6B54;            /* 墨绿：主色 */
+  --green-deep: #17332B;       /* 深绿：深色卡 */
+  --green-soft: #E4EFE9;       /* 浅绿底 */
+  --gold:  #C9A24B;            /* 麦金：点缀 */
+  --gold-soft: #F7F0DC;        /* 麦金浅底 */
+  --red:   #C05A45;            /* 赭红：超支 / 支出 */
+
+  /* 展示区外围 */
+  --stage-bg: #EAE6DB;
+}
+
+/* ---------- 基础重置 ---------- */
+*,*::before,*::after{ box-sizing: border-box; }
+html{ -webkit-text-size-adjust: 100%; }
+body{
+  margin: 0;
+  background:
+    radial-gradient(1400px 720px at 50% -160px, #F8F5ED 0%, rgba(248,245,237,0) 62%),
+    linear-gradient(180deg, #EEEADF 0%, var(--stage-bg) 46%, #E5E0D4 100%);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue",
+    "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 等宽数字：金额、百分比全部使用表格数字 + 负字距（对应 .num） */
+.num{
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================
+   1. 展示区外壳：标题 / 说明 / 手机网格
+   ========================================================== */
+/* 容器宽度按「3 台 390px + 2×44px 间距 + 左右留白」反推，保证每行 3 屏 */
+.wrap{ max-width: 1340px; margin: 0 auto; padding: 0 32px; }
+
+.show-head{ padding: 68px 0 46px; text-align: center; }
+
+.eyebrow{
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 11px; font-weight: 600; letter-spacing: .28em;
+  color: #A8842F; text-transform: uppercase;
+}
+.eyebrow::before,.eyebrow::after{
+  content: ""; width: 26px; height: 1px;
+  background: linear-gradient(90deg, rgba(201,162,75,0), rgba(201,162,75,.85));
+}
+.eyebrow::after{ transform: rotate(180deg); }
+
+.show-title{
+  margin: 16px 0 0;
+  font-size: 40px; line-height: 1.15; font-weight: 700;
+  letter-spacing: -1.4px;
+  color: #16302A;
+}
+.show-sub{
+  margin: 12px 0 0;
+  font-size: 14.5px; line-height: 1.7; color: #6C7A72;
+}
+
+.meta{
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  margin-top: 22px;
+}
+.meta span{
+  display: inline-flex; align-items: center; height: 28px;
+  padding: 0 12px; border-radius: 14px;
+  font-size: 11.5px; letter-spacing: .02em; color: #3F5A4E;
+  background: rgba(255,255,255,.55);
+  border: 1px solid rgba(30,107,84,.14);
+}
+
+/* ---------- 手机网格：默认每行 3 台 ---------- */
+.stage{
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 62px 44px;
+  padding: 6px 0 30px;
+}
+
+.unit{ width: 390px; margin: 0; }
+
+.unit figcaption{
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 0 4px 14px;
+  font-size: 15px; font-weight: 600; letter-spacing: .01em; color: #2B3A32;
+}
+.unit-idx{
+  font-size: 10.5px; font-weight: 600; letter-spacing: .16em;
+  color: #B79A5A;
+}
+.unit-cap{
+  margin-left: auto;
+  font-size: 10.5px; font-weight: 500; letter-spacing: .04em;
+  color: #9AA69F;
+}
+
+/* ==========================================================
+   2. 手机机身：390 × 844 / 圆角 44 / 机身阴影
+   ========================================================== */
+.device{
+  position: relative;
+  width: 390px; height: 844px;
+  border-radius: 44px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14.56px;          /* 28rpx */
+  line-height: 1.5;
+  box-shadow:
+    0 0 0 1px rgba(23,51,43,.10),
+    0 2px 6px rgba(23,51,43,.06),
+    0 44px 70px -34px rgba(23,51,43,.42);
+}
+
+/* ---------- 状态栏 9:41 ▁▂▃▄ / wifi / 电池 ---------- */
+.statusbar{
+  position: absolute; left: 0; right: 0; top: 0; z-index: 40;
+  height: 47px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 26px 0 31px;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: none;
+}
+.sb-time{
+  font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+.sb-right{ display: flex; align-items: center; gap: 6px; }
+
+/* 信号：4 根递增小柱子（纯 CSS） */
+.sb-signal{ display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+.sb-signal i{ width: 3px; border-radius: 1px; background: currentColor; display: block; }
+.sb-signal i:nth-child(1){ height: 4px; }
+.sb-signal i:nth-child(2){ height: 6px; }
+.sb-signal i:nth-child(3){ height: 8px; }
+.sb-signal i:nth-child(4){ height: 10.5px; }
+
+/* wifi：三个同心圆只保留上半段弧 + 底部圆点 */
+.sb-wifi{ position: relative; width: 19px; height: 12px; overflow: hidden; }
+.sb-wifi i{
+  position: absolute; left: 50%; bottom: 3px;
+  transform: translateX(-50%);
+  border: 1.7px solid currentColor;
+  border-radius: 50%;
+  clip-path: inset(0 0 50% 0);
+}
+.sb-wifi i:nth-child(1){ width: 19px; height: 19px; }
+.sb-wifi i:nth-child(2){ width: 12.6px; height: 12.6px; }
+.sb-wifi i:nth-child(3){ width: 6.4px; height: 6.4px; }
+.sb-wifi b{
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 2.8px; height: 2.8px; border-radius: 50%; background: currentColor;
+}
+
+/* 电池 */
+.sb-battery{
+  position: relative; width: 25px; height: 12px;
+  border: 1.2px solid rgba(27,42,36,.42); border-radius: 3.6px;
+  padding: 1.6px;
+}
+.sb-battery i{ display: block; width: 100%; height: 100%; border-radius: 1.8px; background: var(--ink); }
+.sb-battery b{
+  position: absolute; right: -3px; top: 50%; transform: translateY(-50%);
+  width: 2px; height: 4.4px; border-radius: 0 1.5px 1.5px 0;
+  background: rgba(27,42,36,.42);
+}
+
+/* 灵动岛 */
+.island{
+  position: absolute; top: 11px; left: 50%; transform: translateX(-50%);
+  width: 116px; height: 33px; border-radius: 17px;
+  background: #121714; z-index: 41;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+}
+
+/* 微信胶囊按钮（自定义导航栏右上角的「⋯ ⊙」） */
+.capsule{
+  position: absolute; top: 53px; right: 7px; z-index: 36;
+  width: 87px; height: 32px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.66);
+  border: 1px solid rgba(27,42,36,.09);
+  backdrop-filter: blur(3px);
+}
+.cap-dots{ display: flex; gap: 3px; }
+.cap-dots i{ width: 3.6px; height: 3.6px; border-radius: 50%; background: #23302A; display: block; }
+.cap-div{ width: 1px; height: 15px; background: rgba(27,42,36,.14); }
+.cap-cir{
+  position: relative; width: 15px; height: 15px; border-radius: 50%;
+  border: 1.5px solid #23302A;
+}
+.cap-cir i{
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: 4.6px; height: 4.6px; border-radius: 50%; background: #23302A;
+}
+
+/* ---------- 内容滚动区：默认从顶部开始，可滚动查看超出一屏的部分 ---------- */
+.app{
+  position: absolute; inset: 0;
+  padding-top: 47px;                 /* 状态栏 */
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
+  background: var(--paper);
+}
+.app::-webkit-scrollbar{ width: 0; height: 0; display: none; }
+
+/* 页面左右留白 32rpx */
+.page{ padding: 0 16.64px; }
+
+/* 底部为 TabBar 预留的空间 200rpx */
+.tab-space{ height: 104px; }
+
+/* ==========================================================
+   3. 通用组件（app.wxss）
+   ----------------------------------------------------------
+   .card / .card-flat / .card-dark / .tag / .empty 属于设计系统
+   里的原子类，本预览的部分状态未用到，保留以便后续扩展。
+   ========================================================== */
+.card{
+  background: var(--card);
+  border-radius: 14.56px;            /* 28rpx */
+  padding: 16.64px;                  /* 32rpx */
+  margin-bottom: 12.48px;            /* 24rpx */
+  box-shadow: 0 4.16px 16.64px rgba(27,42,36,.05);
+}
+.card-flat{
+  background: var(--card); border-radius: 14.56px; padding: 16.64px;
+  margin-bottom: 12.48px; border: 1px solid var(--line);
+}
+.card-dark{
+  background: var(--green-deep); border-radius: 16.64px;
+  padding: 18.72px 17.68px; margin-bottom: 12.48px;
+  color: var(--paper);
+  box-shadow: 0 8.32px 22.88px rgba(23,51,43,.28);
+}
+
+/* 文字工具类（对应 app.wxss 的 .muted / .small） */
+.muted{ color: var(--muted); }
+.small{ font-size: 12.48px; }
+
+/* 分类图标：一个汉字 + 低饱和圆角块 */
+.glyph{
+  width: 39.52px; height: 39.52px;   /* 76rpx */
+  border-radius: 13.52px;            /* 26rpx */
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15.6px; font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.glyph-sm{
+  width: 29.12px; height: 29.12px;   /* 56rpx */
+  border-radius: 10.4px;
+  font-size: 12.48px;
+}
+
+/* 进度条 */
+.bar{
+  height: 6.24px; border-radius: 6.24px; background: #EFEBE1; overflow: hidden;
+}
+.bar-fill{ height: 100%; border-radius: 6.24px; background: var(--green); }
+
+/* 区块标题 */
+.sec{
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 4.16px 2.08px 10.4px;
+}
+.sec-title{ font-size: 16.64px; font-weight: 600; letter-spacing: -.16px; }
+.sec-more{ font-size: 12.48px; color: var(--muted); }
+
+/* 标签 */
+.tag{
+  display: inline-flex; align-items: center; height: 20.8px;
+  padding: 0 8.32px; border-radius: 10.4px;
+  font-size: 10.92px; background: var(--green-soft); color: var(--green);
+}
+
+/* 记录行（首页「最近账目」与账单页共用） */
+.rec{
+  display: flex; align-items: center;
+  padding: 11.44px 0;                 /* 22rpx */
+  border-bottom: 1px solid #F2EEE5;
+}
+.rec:last-child{ border-bottom: none; }
+.rec-main{
+  flex: 1; min-width: 0; margin-left: 10.4px;
+  display: flex; flex-direction: column;
+}
+.rec-note{
+  font-size: 14.56px; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rec-sub{ font-size: 10.92px; color: #A6B0AA; margin-top: 3.12px; }
+.rec-amount{ font-size: 16.12px; font-weight: 600; color: var(--ink); margin-left: 8.32px; }
+.rec-amount.in{ color: var(--green); }
+
+/* 空状态 */
+.empty{ padding: 46.8px 0; text-align: center; color: #B3BCB6; font-size: 13.52px; }
+
+/* ==========================================================
+   4. 自定义导航栏（components/nav-bar）
+   ========================================================== */
+.nav{ position: relative; }
+.nav-gap{ height: 44px; }              /* navBarHeight，大标题模式下留白 */
+
+.nav-big{
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 5.2px 0 12.48px;            /* 10rpx 0 24rpx */
+}
+.nav-big-main{ display: flex; flex-direction: column; min-width: 0; }
+.nav-big-title{
+  font-size: 26px; font-weight: 700;  /* 50rpx */
+  letter-spacing: -.78px; line-height: 1.2;
+  color: var(--ink);
+}
+.nav-big-sub{ font-size: 11.96px; color: var(--muted); margin-top: 3.12px; }
+.nav-big-right{ display: flex; align-items: center; padding-bottom: 3.12px; }
+
+/* 小标题导航（记账页） */
+.nav-bar{
+  position: relative; height: 44px;
+  display: flex; align-items: center;
+}
+.nav-back{
+  width: 33.28px; height: 33.28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin-left: -5.2px;
+  background: rgba(27,42,36,.045);
+}
+.chev{
+  width: 9.36px; height: 9.36px;
+  border-left: 2.08px solid var(--ink);
+  border-bottom: 2.08px solid var(--ink);
+  transform: rotate(45deg);
+  margin-left: 2.08px;
+}
+.nav-title{
+  position: absolute; left: 0; right: 0; text-align: center;
+  font-size: 16.64px; font-weight: 600; letter-spacing: -.16px;
+  pointer-events: none;
+}
+
+/* ==========================================================
+   5. 自定义 TabBar（底部 + 凸起「记一笔」）
+   ========================================================== */
+.tabbar{
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 60;
+  height: 91.2px;                      /* 110rpx + 34px 安全区 */
+  padding-bottom: 34px;
+  display: flex; align-items: stretch;
+  background: #fff;
+  box-shadow: 0 -4.16px 14.56px rgba(27,42,36,.07);
+}
+.tb-item{
+  flex: 1; height: 57.2px;             /* 110rpx */
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative;
+  color: #9AA69F;
+}
+.tb-item.on{ color: var(--green); }
+
+.ico{
+  width: 22.88px; height: 22.88px;     /* 44rpx */
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 3.12px;
+  color: #9AA69F;
+}
+.tb-item.on .ico{ color: var(--green); }
+
+.lb{ font-size: 10.4px; line-height: 1; letter-spacing: .26px; color: #9AA69F; }
+.tb-item.on .lb{ color: var(--green); font-weight: 600; }
+
+/* 首页图标 */
+.i-home{ width: 17.68px; height: 17.16px; position: relative; }
+.i-home .roof{
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 9.36px solid transparent;
+  border-right: 9.36px solid transparent;
+  border-bottom: 7.8px solid currentColor;
+}
+.i-home .body{
+  position: absolute; left: 2.6px; right: 2.6px; bottom: 0; height: 8.84px;
+  border: 1.56px solid currentColor; border-top: none;
+  border-radius: 0 0 2.6px 2.6px;
+}
+
+/* 账单图标 */
+.i-bill{
+  width: 15.6px; height: 17.68px;
+  border: 1.56px solid currentColor; border-radius: 4.16px;
+  position: relative;
+}
+.i-bill::before,.i-bill::after{
+  content: ""; position: absolute; left: 3.12px; height: 1.56px;
+  border-radius: 1.56px; background: currentColor;
+}
+.i-bill::before{ top: 4.68px; width: 6.24px; }
+.i-bill::after{ top: 8.84px; width: 3.64px; }
+
+/* 攒钱图标 */
+.i-coin{
+  width: 18.72px; height: 18.72px;
+  border: 1.56px solid currentColor; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.i-coin-txt{ font-size: 9.88px; font-weight: 700; line-height: 1; transform: translateY(-.5px); }
+
+/* 我的图标 */
+.i-me{ width: 17.68px; height: 17.68px; position: relative; }
+.i-me .head{
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  width: 7.28px; height: 7.28px;
+  border: 1.56px solid currentColor; border-radius: 50%;
+}
+.i-me .sh{
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6.76px;
+  border: 1.56px solid currentColor; border-bottom: none;
+  border-radius: 7.28px 7.28px 0 0;
+}
+
+/* 中间按钮 */
+.tb-center{ justify-content: flex-end; padding-bottom: 6.24px; }
+.add-btn{
+  position: absolute; top: -23.92px; left: 50%; transform: translateX(-50%);
+  width: 52px; height: 52px; border-radius: 50%;
+  background: linear-gradient(150deg, #2E8B6D 0%, #1B5A46 100%);
+  box-shadow: 0 6.24px 13.52px rgba(30,107,84,.36);
+  display: flex; align-items: center; justify-content: center;
+}
+.plus{
+  position: absolute; left: 50%; top: 50%;
+  width: 16.64px; height: 2.6px; border-radius: 2.6px;
+  background: #fff; transform: translate(-50%,-50%);
+}
+.plus.v{ transform: translate(-50%,-50%) rotate(90deg); }
+.lb-add{ color: #4C5C55; }
+
+/* home indicator（只有非 Tab 页单独使用） */
+.home-ind{
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 134px; height: 5px; border-radius: 3px;
+  background: #1B2A24; opacity: .82; z-index: 70;
+}
+
+/* ==========================================================
+   6. 首页（pages/index）
+   ========================================================== */
+.s-index .hero{
+  position: relative;
+  border-radius: 18.72px;              /* 36rpx */
+  padding: 16.64px 16.64px 4.16px;     /* 32 32 8 */
+  background: linear-gradient(150deg, #235043 0%, #14302A 100%);
+  box-shadow: 0 9.36px 22.88px rgba(20,48,42,.28);
+  margin-bottom: 17.68px;              /* 34rpx */
+  overflow: hidden;
+}
+/* 右上角麦金柔光 */
+.s-index .hero::after{
+  content: ""; position: absolute; right: -41.6px; top: -57.2px;
+  width: 156px; height: 156px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(216,180,95,.16) 0%, rgba(216,180,95,0) 70%);
+}
+
+.hero-head{
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; z-index: 2;
+}
+.hero-label{ font-size: 12.48px; color: rgba(244,241,233,.62); letter-spacing: .52px; }
+.hero-edit{
+  font-size: 11.44px; color: rgba(244,241,233,.78);
+  border: 1px solid rgba(244,241,233,.28);
+  height: 21.84px; line-height: 20.8px; padding: 0 9.36px;
+  border-radius: 10.92px;
+}
+
+.hero-body{
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11.44px 0 13.52px;
+  position: relative; z-index: 2;
+}
+.hero-left{ flex: 1; min-width: 0; }
+.s-index .hero-amount{ display: flex; align-items: baseline; }
+.s-index .rmb{ font-size: 16.64px; color: rgba(244,241,233,.8); margin-right: 3.12px; font-weight: 500; }
+.s-index .hero-num{
+  font-size: 38.48px; font-weight: 700; color: #F8F5EE;
+  line-height: 1.05; letter-spacing: -1.04px;
+}
+.hero-sub{ display: block; margin-top: 6.24px; font-size: 11.96px; color: rgba(244,241,233,.55); }
+
+/* 预算进度环：87%（canvas 环的纯 CSS 等价物，从 12 点顺时针）
+   canvas: lineWidth = 91.5 × 0.055 ≈ 5.03，r = 45.76 - 5.03 = 40.73
+   描边占 38.2 → 43.25 的环带，这里用 conic-gradient + 环形 mask 还原 */
+.ring-wrap{ position: relative; width: 91.52px; height: 91.52px; margin-left: 6.24px; flex-shrink: 0; }
+.ring{
+  width: 100%; height: 100%; border-radius: 50%;
+  background: conic-gradient(#D8B45F 0 87%, rgba(244,241,233,.14) 87% 100%);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0 38.2px, #000 38.6px, #000 43.2px, transparent 43.6px);
+  mask: radial-gradient(circle at 50% 50%, transparent 0 38.2px, #000 38.6px, #000 43.2px, transparent 43.6px);
+}
+.ring-center{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.ring-pct{ font-size: 20.28px; font-weight: 700; color: #F8F5EE; line-height: 1; }
+.ring-cap{ font-size: 10.4px; color: rgba(244,241,233,.5); margin-top: 3.12px; }
+
+.s-index .hero-foot{
+  display: flex; align-items: center;
+  border-top: 1px solid rgba(244,241,233,.1);
+  padding: 11.44px 0 13.52px;
+  position: relative; z-index: 2;
+}
+.foot-item{ flex: 1; display: flex; flex-direction: column; align-items: center; }
+.foot-num{ font-size: 16.64px; font-weight: 600; color: #F8F5EE; line-height: 1.2; }
+.foot-num.over{ color: #E5A07F; }
+.foot-cap{ font-size: 10.4px; color: rgba(244,241,233,.48); margin-top: 4.16px; }
+.foot-line{ width: 1px; height: 22.88px; background: rgba(244,241,233,.12); }
+
+/* 快捷记账 */
+.quick{ display: flex; justify-content: space-between; margin-bottom: 17.68px; }
+.quick-item{ flex: 1; display: flex; flex-direction: column; align-items: center; }
+.quick-item .glyph{ width: 45.76px; height: 45.76px; border-radius: 15.6px; font-size: 17.68px; }
+.glyph-more{
+  background: #fff; color: #B3BCB6;
+  border: 1px dashed #DDD6C8;
+}
+.quick-name{ font-size: 11.44px; color: #4C5C55; margin-top: 6.24px; }
+
+/* 攒钱目标横滑 */
+.goal-scroll{
+  display: flex;
+  margin: 0 -16.64px 10.4px;
+  padding: 0 16.64px 4.16px;
+  overflow: hidden;
+}
+.goal-card{
+  width: 166.4px; flex-shrink: 0;     /* 320rpx */
+  background: #fff; border-radius: 14.56px;
+  padding: 13.52px 12.48px;
+  margin-right: 10.4px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.goal-top{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 9.36px; }
+.goal-pct{ font-size: 13.52px; font-weight: 700; }
+.goal-title{
+  display: block; font-size: 14.04px; font-weight: 600; color: var(--ink);
+  margin-bottom: 8.32px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.goal-bar{ height: 5.2px; margin-bottom: 7.28px; }
+.goal-nums{ display: flex; align-items: baseline; }
+.goal-saved{ font-size: 13.52px; font-weight: 600; color: var(--ink); }
+.goal-target{ font-size: 10.92px; color: #A6B0AA; margin-left: 3.12px; }
+
+/* 本月洞察 */
+.insight-card{ padding: 3.12px 15.6px; }
+.insight{
+  display: flex; align-items: flex-start;
+  padding: 12.48px 0;
+  border-bottom: 1px solid #F2EEE5;
+}
+.insight.last{ border-bottom: none; }
+.insight-icon{
+  width: 24.96px; height: 24.96px; border-radius: 8.32px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11.44px; font-weight: 600;
+  flex-shrink: 0; margin-right: 10.4px; margin-top: 1.04px;
+}
+.insight-text{ flex: 1; font-size: 13px; line-height: 1.6; color: #4C5C55; }
+.insight-text.warn{ color: #A85340; }
+
+/* 理财小课堂 */
+.lesson{
+  display: flex; align-items: center;
+  background: #FBF5E6; border: 1px solid #F0E3C6;
+  border-radius: 14.56px; padding: 15.6px;
+  margin-bottom: 17.68px;
+}
+.lesson-main{ flex: 1; min-width: 0; }
+.lesson-kicker{ display: block; font-size: 10.92px; color: #AB8531; letter-spacing: 1.04px; margin-bottom: 5.2px; }
+.lesson-title{ display: block; font-size: 16.64px; font-weight: 650; color: #2C3A30; letter-spacing: -.2px; }
+.lesson-meta{ display: block; font-size: 10.92px; color: #A8967A; margin-top: 6.24px; }
+.lesson-badge{
+  width: 47.84px; height: 47.84px; border-radius: 50%;
+  border: 1px solid #E3CF9F; color: var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18.72px; margin-left: 10.4px; opacity: .75; flex-shrink: 0;
+}
+
+/* 最近账目 */
+.s-index .list-card{ padding: 3.12px 14.56px; }
+
+/* ==========================================================
+   7. 账单页（pages/bills）—— 明细 / 分析
+   ========================================================== */
+/* 月份切换器（导航栏右侧 slot） */
+.ms{
+  display: flex; align-items: center;
+  background: #fff; border-radius: 14.56px; height: 32.24px;
+  padding: 0 2.08px;
+  box-shadow: 0 2.08px 8.32px rgba(27,42,36,.05);
+}
+.ms-btn{
+  width: 26px; height: 27.04px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16.64px; color: var(--ink); line-height: 1;
+}
+.ms-btn.dis{ color: #D5DBD7; }
+.ms-label{ font-size: 11.44px; color: var(--ink); padding: 0 2.08px; font-weight: 500; }
+
+/* 汇总 */
+.sum{
+  display: flex; align-items: center;
+  background: #fff; border-radius: 14.56px;
+  padding: 14.56px 0; margin-bottom: 13.52px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.sum-item{ flex: 1; display: flex; flex-direction: column; align-items: center; }
+.sum-cap{ font-size: 10.92px; color: var(--muted); margin-bottom: 5.2px; }
+.sum-num{ font-size: 18.72px; font-weight: 700; color: var(--ink); }
+.sum-num.pos{ color: var(--green); }
+.sum-num.neg{ color: var(--red); }
+.sum-line{ width: 1px; height: 27.04px; background: #F0ECE3; }
+
+/* 视图切换（WXSS 里的 .view-seg） */
+.view-seg{
+  display: flex; background: #EAE4D8; border-radius: 15.6px;
+  padding: 2.6px; margin-bottom: 12.48px;
+}
+.view-seg .seg-item{
+  flex: 1; height: 31.2px; line-height: 31.2px; text-align: center;
+  font-size: 13px; color: #7C8A83; border-radius: 13.52px;
+}
+.view-seg .seg-item.on{
+  background: #fff; color: var(--ink); font-weight: 600;
+  box-shadow: 0 2.08px 6.24px rgba(27,42,36,.07);
+}
+
+/* 明细：按日分组 */
+.day-head{ display: flex; align-items: center; padding: 12.48px 3.12px 7.28px; }
+.day-label{ font-size: 13px; font-weight: 600; color: var(--ink); }
+.day-week{ font-size: 10.92px; color: #A6B0AA; margin-left: 5.2px; }
+.day-sum{ font-size: 10.92px; color: #A6B0AA; margin-left: 7.28px; }
+.day-sum.in{ color: var(--green); }
+.flex1{ flex: 1; min-width: 0; }
+
+.s-bills .list-card{ padding: 2.08px 13.52px; margin-bottom: 4.16px; }
+.hint{ text-align: center; color: #B3BCB6; padding: 8.32px 0 4.16px; font-size: 12.48px; }
+
+/* 分析：卡片头 */
+.chart-head{
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 11.44px;
+}
+.chart-head .h2{ font-size: 17.68px; font-weight: 600; letter-spacing: -.16px; }
+.chart-head .small{ font-size: 12.48px; color: var(--muted); }
+
+/* 分类构成 */
+.cb{ padding: 7.28px 0; }
+.cb-top{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 5.2px; }
+.cb-name{ display: flex; align-items: center; }
+.dot{ width: 7.28px; height: 7.28px; border-radius: 50%; margin-right: 6.24px; }
+.cb-label{ font-size: 13.52px; color: #2C3A34; }
+.cb-amount{ font-size: 13.52px; font-weight: 600; color: var(--ink); }
+.cb-track{ height: 5.2px; border-radius: 5.2px; background: #F2EEE5; overflow: hidden; }
+.cb-fill{ height: 100%; border-radius: 5.2px; min-width: 4.16px; }
+.cb-meta{ display: block; font-size: 10.4px; color: #A6B0AA; margin-top: 4.16px; }
+
+/* 每日趋势 */
+.trend{
+  height: 98.8px; display: flex; align-items: flex-end;
+  padding-top: 5.2px;
+}
+.t-col{ flex: 1; padding: 0 1.04px; display: flex; align-items: flex-end; }
+.t-fill{
+  width: 100%;
+  border-radius: 2.08px 2.08px 1.04px 1.04px;
+  background: #DCE7E1;
+}
+.t-fill.today{ background: var(--green); }
+.t-axis{ display: flex; margin-top: 5.2px; }
+.t-x{
+  flex: 1; text-align: center; font-size: 9.36px; color: #B3BCB6; line-height: 1;
+}
+
+/* 小额高频 */
+.kw{
+  display: flex; align-items: center;
+  padding: 9.36px 0;
+  border-bottom: 1px solid #F2EEE5;
+}
+.kw:last-child{ border-bottom: none; }
+.kw-name{ font-size: 13.52px; color: #2C3A34; }
+.kw-count{ font-size: 10.92px; color: #A6B0AA; margin-left: 6.24px; }
+.kw-amount{ font-size: 14.04px; font-weight: 600; color: var(--ink); }
+
+/* ==========================================================
+   8. 记账页（pages/add）
+   ========================================================== */
+.app.s-add{ overflow: hidden; display: flex; flex-direction: column; }
+.add-top{ flex: 1; min-height: 0; padding: 0 16.64px; }
+
+/* 收支切换 */
+.s-add .seg{
+  width: 145.6px; margin: 3.12px auto 0;
+  display: flex; background: #EAE4D8;
+  border-radius: 15.6px; padding: 2.08px;
+}
+.s-add .seg-item{
+  flex: 1; height: 29.12px; line-height: 29.12px; text-align: center;
+  font-size: 13.52px; color: #7C8A83; border-radius: 13.52px;
+}
+.s-add .seg-item.on{
+  background: #fff; color: var(--ink); font-weight: 600;
+  box-shadow: 0 2.08px 6.24px rgba(27,42,36,.08);
+}
+
+/* 金额 */
+.amount-row{
+  display: flex; align-items: baseline; justify-content: center;
+  padding: 22.88px 0 17.68px;
+}
+.cur{ font-size: 23.92px; font-weight: 500; color: var(--ink); margin-right: 4.16px; }
+.amount{
+  font-size: 49.92px; font-weight: 700;
+  letter-spacing: -1.56px; line-height: 1; color: var(--ink);
+}
+.caret{
+  width: 2.6px; height: 35.36px; border-radius: 2.6px;
+  background: var(--green); margin-left: 5.2px; margin-bottom: 5.2px;
+  animation: blink 1.05s steps(1) infinite;
+}
+@keyframes blink{ 0%,49%{ opacity: 1 } 50%,100%{ opacity: 0 } }
+
+/* 分类横滑 */
+.cat-scroll{
+  display: flex; white-space: nowrap;
+  margin: 0 -16.64px;
+  padding: 3.12px 16.64px 2.08px;
+  overflow: hidden;
+}
+.cat{
+  width: 61.36px; flex-shrink: 0;
+  text-align: center; padding: 4.16px 0;
+}
+.cat .glyph{ width: 43.68px; height: 43.68px; border-radius: 14.56px; margin: 0 auto; font-size: 16.64px; }
+.cat-name{ display: block; font-size: 11.44px; color: #7C8A83; margin-top: 5.2px; }
+.cat.on .glyph{ transform: scale(1.06); box-shadow: 0 5.2px 11.44px rgba(27,42,36,.16); }
+.cat.on .cat-name{ color: var(--ink); font-weight: 600; }
+.cat.on::after{
+  content: ""; display: block;
+  width: 11.44px; height: 3.12px; border-radius: 3.12px;
+  background: var(--green); margin: 4.16px auto 0;
+}
+
+/* 日期 / 账户 */
+.meta-row{ display: flex; align-items: center; justify-content: center; margin-top: 9.36px; }
+.meta-item{
+  display: flex; align-items: center; height: 32.24px;
+  padding: 0 12.48px; margin: 0 4.16px;
+  background: #fff; border-radius: 16.12px;
+  box-shadow: 0 2.08px 7.28px rgba(27,42,36,.04);
+}
+.meta-k{ font-size: 11.96px; color: #4C5C55; }
+.meta-arrow{ font-size: 9.36px; color: #B3BCB6; margin-left: 4.16px; }
+
+/* 备注 */
+.note-row{ margin-top: 11.44px; }
+.note-input{
+  display: flex; align-items: center;
+  height: 43.68px; background: #fff; border-radius: 12.48px;
+  padding: 0 13.52px; font-size: 13.52px; color: var(--ink);
+  box-shadow: 0 2.08px 7.28px rgba(27,42,36,.04);
+}
+
+/* 数字键盘 */
+.pad{
+  display: flex; align-items: stretch;
+  padding: 6.24px 8.32px 40.24px;      /* 12rpx + 安全区 */
+}
+.pad-nums{ flex: 1; display: flex; flex-wrap: wrap; }
+.key{
+  width: 33.3333%; height: 54.08px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20.8px; font-weight: 600; color: var(--ink);
+  border-radius: 10.4px;
+}
+.key-del{ font-size: 16.64px; color: #7C8A83; }
+.pad-ok{
+  width: 87.36px; margin-left: 5.2px; border-radius: 12.48px;
+  background: var(--green); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15.6px; font-weight: 600;
+  box-shadow: 0 5.2px 12.48px rgba(30,107,84,.28);
+}
+
+/* ==========================================================
+   9. 攒钱页（pages/save）
+   ========================================================== */
+.s-save .hero{
+  position: relative;
+  border-radius: 18.72px;
+  padding: 17.68px;
+  background: linear-gradient(150deg, #235043 0%, #14302A 100%);
+  box-shadow: 0 9.36px 22.88px rgba(20,48,42,.28);
+  margin-bottom: 17.68px;
+  overflow: hidden;
+}
+.s-save .hero::after{
+  content: ""; position: absolute; right: -31.2px; top: -46.8px;
+  width: 135.2px; height: 135.2px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(216,180,95,.18) 0%, rgba(216,180,95,0) 70%);
+}
+.hero-cap{ font-size: 11.96px; color: rgba(244,241,233,.6); position: relative; z-index: 2; }
+.s-save .hero-amount{
+  display: flex; align-items: baseline; margin-top: 6.24px;
+  position: relative; z-index: 2;
+}
+.s-save .rmb{ font-size: 17.68px; color: rgba(244,241,233,.8); margin-right: 3.12px; }
+.s-save .hero-num{
+  font-size: 42.64px; font-weight: 700; color: #F8F5EE;
+  line-height: 1.05; letter-spacing: -1.04px;
+}
+.s-save .hero-foot{
+  margin-top: 12.48px; padding-top: 11.44px;
+  border-top: 1px solid rgba(244,241,233,.1);
+  position: relative; z-index: 2;
+}
+.hero-note{
+  display: block; font-size: 10.92px;
+  color: rgba(244,241,233,.52); line-height: 1.6;
+}
+
+/* 目标卡 */
+.goal{
+  background: #fff; border-radius: 14.56px;
+  padding: 14.56px; margin-bottom: 10.4px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.g-head{ display: flex; align-items: center; margin-bottom: 12.48px; }
+.g-main{ flex: 1; min-width: 0; margin-left: 10.4px; display: flex; flex-direction: column; }
+.g-title{ font-size: 15.08px; font-weight: 600; color: var(--ink); }
+.g-note{
+  font-size: 10.92px; color: #A6B0AA; margin-top: 3.12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.g-add{
+  height: 30.16px; line-height: 29.12px; padding: 0 12.48px;
+  border-radius: 15.08px; border: 1px solid var(--green);
+  color: var(--green); font-size: 11.44px; flex-shrink: 0;
+}
+.g-bar{ height: 6.24px; margin-bottom: 8.32px; }
+.g-foot{ display: flex; align-items: baseline; }
+.g-saved{ font-size: 16.12px; font-weight: 700; color: var(--ink); }
+.g-target{ font-size: 10.92px; color: #A6B0AA; margin-left: 3.12px; }
+.g-pct{ font-size: 12.48px; font-weight: 700; }
+
+/* 攒钱计划 */
+.plan{
+  display: flex; align-items: center;
+  background: #fff; border-radius: 12.48px;
+  padding: 12.48px 13.52px; margin-bottom: 7.28px;
+}
+.p-main{ flex: 1; min-width: 0; margin-left: 9.36px; }
+.p-name{ display: block; font-size: 14.04px; font-weight: 600; color: var(--ink); }
+.p-desc{ display: block; font-size: 10.92px; color: #A6B0AA; margin-top: 4.16px; line-height: 1.45; }
+.p-arrow{ font-size: 16.64px; color: #D5DBD7; margin-left: 6.24px; }
+
+/* ==========================================================
+   10. 我的（pages/mine）
+   ========================================================== */
+.s-mine .user{
+  display: flex; align-items: center;
+  background: #fff; border-radius: 16.64px;
+  padding: 16.64px; margin-bottom: 10.4px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.s-mine .avatar{
+  width: 58.24px; height: 58.24px; border-radius: 18.72px;
+  background: linear-gradient(150deg, #235043 0%, #14302A 100%);
+  color: #E8D7A8; font-size: 22.88px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.s-mine .user-main{ flex: 1; min-width: 0; margin-left: 13.52px; }
+.s-mine .user-name-row{ display: flex; align-items: center; }
+.s-mine .user-name{ font-size: 18.72px; font-weight: 700; color: var(--ink); letter-spacing: -.26px; }
+.s-mine .user-level{
+  margin-left: 7.28px; height: 19.76px; line-height: 19.76px;
+  padding: 0 7.28px; border-radius: 9.88px;
+  background: var(--gold-soft); color: #A8842F; font-size: 10.4px;
+}
+.s-mine .user-school{ display: block; font-size: 11.96px; color: var(--muted); margin-top: 4.16px; }
+.s-mine .user-hint{ display: block; font-size: 10.92px; color: #B3BCB6; margin-top: 5.2px; }
+
+.s-mine .stats{
+  display: flex; align-items: center;
+  background: #fff; border-radius: 14.56px;
+  padding: 14.56px 0; margin-bottom: 16.64px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.s-mine .stat{ flex: 1; display: flex; flex-direction: column; align-items: center; }
+.s-mine .stat-num{ font-size: 20.8px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.s-mine .stat-cap{ font-size: 10.92px; color: var(--muted); margin-top: 5.2px; }
+.s-mine .stat-line{ width: 1px; height: 27.04px; background: #F0ECE3; }
+
+/* 成就 */
+.s-mine .badges{
+  display: flex;
+  background: #fff; border-radius: 14.56px;
+  padding: 15.6px 6.24px; margin-bottom: 16.64px;
+  box-shadow: 0 4.16px 14.56px rgba(27,42,36,.05);
+}
+.s-mine .badge{ flex: 1; display: flex; flex-direction: column; align-items: center; }
+.s-mine .badge-icon{
+  width: 43.68px; height: 43.68px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15.6px; font-weight: 600;
+  background: #F4F1E9; color: #CFD6D1;
+}
+.s-mine .badge-icon.got{
+  background: linear-gradient(150deg, #2E8B6D 0%, #1B5A46 100%);
+  color: #F3E7C8;
+  box-shadow: 0 4.16px 10.4px rgba(30,107,84,.24);
+}
+.s-mine .badge-name{ font-size: 10.4px; color: #C2C9C4; margin-top: 6.24px; }
+.s-mine .badge-name.on{ color: #4C5C55; }
+
+/* 菜单 */
+.s-mine .menu{ padding: 2.08px 13.52px; }
+.s-mine .menu-item{
+  display: flex; align-items: center;
+  padding: 12.48px 0;
+  border-bottom: 1px solid #F2EEE5;
+}
+.s-mine .menu-item:last-child{ border-bottom: none; }
+.s-mine .menu-icon{
+  width: 31.2px; height: 31.2px; border-radius: 10.4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12.48px; font-weight: 600; flex-shrink: 0;
+}
+.s-mine .menu-name{ flex: 1; margin-left: 11.44px; font-size: 14.56px; color: var(--ink); }
+.s-mine .menu-value{ font-size: 11.96px; color: #A6B0AA; margin-right: 5.2px; }
+.s-mine .menu-arrow{ font-size: 15.6px; color: #D5DBD7; }
+.s-mine .ver{ text-align: center; font-size: 10.4px; color: #C2C9C4; padding: 10.4px 0 5.2px; }
+
+/* ==========================================================
+   11. 底部：主色板 + 设计说明
+   ========================================================== */
+.spec{ padding: 26px 0 10px; }
+.spec-head{
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-top: 1px solid rgba(23,51,43,.12);
+  padding-top: 26px;
+}
+.spec-head h2{
+  margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.4px; color: #1F312A;
+}
+.spec-head p{ margin: 0; font-size: 12px; color: #8A968E; }
+
+.swatches{
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  gap: 14px; margin-top: 20px;
+}
+.swatch{
+  background: #fff; border-radius: 16px; padding: 10px 10px 14px;
+  box-shadow: 0 8px 24px -14px rgba(23,51,43,.35);
+}
+.chip{
+  height: 78px; border-radius: 11px;
+  box-shadow: inset 0 0 0 1px rgba(23,51,43,.06);
+}
+.sw-meta{ padding: 12px 4px 0; }
+.sw-meta b{ display: block; font-size: 14px; font-weight: 600; color: #1F312A; letter-spacing: .02em; }
+.sw-meta span{
+  display: block; margin-top: 3px;
+  font-size: 12px; color: #7C8A83;
+  font-variant-numeric: tabular-nums; letter-spacing: .04em;
+}
+.sw-meta em{
+  display: block; margin-top: 6px; font-style: normal;
+  font-size: 10.5px; line-height: 1.5; color: #A6B0AA;
+}
+
+.design-note{
+  max-width: 880px; margin: 26px auto 0;
+  font-size: 12.5px; line-height: 1.85; color: #7C8A83; text-align: center;
+}
+.design-note b{ color: #3F5A4E; font-weight: 600; }
+
+.page-foot{
+  text-align: center; font-size: 11.5px; color: #A2ADA6;
+  letter-spacing: .04em; padding: 26px 0 60px;
+}
+
+/* ==========================================================
+   12. 窄屏适配：让手机仍然 1:1，整体允许横向滚动
+   ========================================================== */
+@media (max-width: 1340px){
+  .wrap{ padding: 0 16px; }
+  .stage{ gap: 52px 24px; }
+  .show-title{ font-size: 34px; }
+}
+@media (max-width: 900px){
+  .wrap{ padding: 0 18px; }
+  .swatches{ grid-template-columns: repeat(3, 1fr); }
+  .show-head{ padding: 46px 0 32px; }
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <!-- ======================================================
+       展示区标题
+       ====================================================== -->
+  <header class="show-head">
+    <div class="eyebrow">Qingsui · WeChat Mini Program</div>
+    <h1 class="show-title">青穗 · 界面预览</h1>
+    <p class="show-sub">
+      面向大学生的记账与理财启蒙小程序 · 6 屏高保真视觉稿<br>
+      纸白 + 墨绿 + 麦金 · 汉字方块分类图标 · 全部图形由 CSS 绘制
+    </p>
+    <div class="meta">
+      <span>iPhone 390 × 844</span>
+      <span>1rpx = 0.52px</span>
+      <span>纯静态 · 离线可看</span>
+      <span>演示数据：2026 年 12 月</span>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <!-- ====================================================
+         01 首页
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">01</span>首页
+        <span class="unit-cap">Tab · 首页</span>
+      </figcaption>
+
+      <div class="device s-index">
+        <!-- 状态栏 -->
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app">
+          <!-- 自定义导航：大标题左对齐 -->
+          <div class="nav">
+            <div class="nav-gap"></div>
+            <div class="nav-big">
+              <div class="nav-big-main">
+                <span class="nav-big-title">青穗</span>
+                <span class="nav-big-sub">2026年12月 · 本月已记账 23 天</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="page">
+
+            <!-- 本月预算卡 -->
+            <section class="hero">
+              <div class="hero-head">
+                <span class="hero-label">12月预算</span>
+                <span class="hero-edit">调整</span>
+              </div>
+
+              <div class="hero-body">
+                <div class="hero-left">
+                  <div class="hero-amount">
+                    <span class="rmb">¥</span>
+                    <span class="hero-num num">1,732.60</span>
+                  </div>
+                  <span class="hero-sub">本月已花 · 预算 ¥2,000</span>
+                </div>
+
+                <div class="ring-wrap">
+                  <div class="ring"></div>
+                  <div class="ring-center">
+                    <span class="ring-pct num">87%</span>
+                    <span class="ring-cap">已用</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-foot">
+                <div class="foot-item">
+                  <span class="foot-num num">¥267</span>
+                  <span class="foot-cap">本月可用</span>
+                </div>
+                <div class="foot-line"></div>
+                <div class="foot-item">
+                  <span class="foot-num num">¥58</span>
+                  <span class="foot-cap">日均支出</span>
+                </div>
+                <div class="foot-line"></div>
+                <div class="foot-item">
+                  <span class="foot-num num">2</span>
+                  <span class="foot-cap">剩余天数</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 快捷记账 -->
+            <div class="sec">
+              <span class="sec-title">记一笔</span>
+              <span class="sec-more">自定义 ›</span>
+            </div>
+
+            <div class="quick">
+              <div class="quick-item">
+                <div class="glyph" style="background:#FBEAE5;color:#C05A45">食</div>
+                <span class="quick-name">餐饮</span>
+              </div>
+              <div class="quick-item">
+                <div class="glyph" style="background:#E5F2F5;color:#3C7A8C">行</div>
+                <span class="quick-name">出行</span>
+              </div>
+              <div class="quick-item">
+                <div class="glyph" style="background:#F7EDE0;color:#B4763A">购</div>
+                <span class="quick-name">购物</span>
+              </div>
+              <div class="quick-item">
+                <div class="glyph" style="background:#ECECF8;color:#5B5FA8">学</div>
+                <span class="quick-name">学习</span>
+              </div>
+              <div class="quick-item">
+                <div class="glyph glyph-more">＋</div>
+                <span class="quick-name">更多</span>
+              </div>
+            </div>
+
+            <!-- 攒钱目标 -->
+            <div class="sec">
+              <span class="sec-title">攒钱目标</span>
+              <span class="sec-more">全部 ›</span>
+            </div>
+
+            <div class="goal-scroll">
+              <div class="goal-card">
+                <div class="goal-top">
+                  <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">旅</span>
+                  <span class="goal-pct num" style="color:#3C7A8C">53%</span>
+                </div>
+                <span class="goal-title">寒假旅行基金</span>
+                <div class="bar goal-bar">
+                  <div class="bar-fill" style="width:53%;background:#3C7A8C"></div>
+                </div>
+                <div class="goal-nums">
+                  <span class="num goal-saved">¥640</span>
+                  <span class="goal-target">/ 1,200</span>
+                </div>
+              </div>
+
+              <div class="goal-card">
+                <div class="goal-top">
+                  <span class="glyph glyph-sm" style="background:#ECECF8;color:#5B5FA8">机</span>
+                  <span class="goal-pct num" style="color:#5B5FA8">36%</span>
+                </div>
+                <span class="goal-title">换副新耳机</span>
+                <div class="bar goal-bar">
+                  <div class="bar-fill" style="width:36%;background:#5B5FA8"></div>
+                </div>
+                <div class="goal-nums">
+                  <span class="num goal-saved">¥215</span>
+                  <span class="goal-target">/ 600</span>
+                </div>
+              </div>
+
+              <div class="goal-card">
+                <div class="goal-top">
+                  <span class="glyph glyph-sm" style="background:#E4EFE9;color:#1E6B54">备</span>
+                  <span class="goal-pct num" style="color:#1E6B54">68%</span>
+                </div>
+                <span class="goal-title">应急备用金</span>
+                <div class="bar goal-bar">
+                  <div class="bar-fill" style="width:68%;background:#1E6B54"></div>
+                </div>
+                <div class="goal-nums">
+                  <span class="num goal-saved">¥1,350</span>
+                  <span class="goal-target">/ 2,000</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 本月洞察（stat.insights 的前三条） -->
+            <div class="sec">
+              <span class="sec-title">本月洞察</span>
+              <span class="sec-more">小穗分析</span>
+            </div>
+
+            <div class="card insight-card">
+              <div class="insight">
+                <div class="insight-icon" style="background:#FBEAE5;color:#C05A45">食</div>
+                <span class="insight-text">「餐饮」花得最多，32% 的钱都去了这里，共 ¥554.44</span>
+              </div>
+              <div class="insight">
+                <div class="insight-icon" style="background:#FBEEDF;color:#C9803A">茶</div>
+                <span class="insight-text warn">奶茶咖啡 11 杯，共 ¥136.50，相当于 9 顿食堂</span>
+              </div>
+              <div class="insight last">
+                <div class="insight-icon" style="background:#E4EFE9;color:#1E6B54">稳</div>
+                <span class="insight-text">保持这个节奏，本月能结余 ¥209.65，够攒下一个目标的首付了</span>
+              </div>
+            </div>
+
+            <!-- 理财小课堂 -->
+            <div class="lesson">
+              <div class="lesson-main">
+                <span class="lesson-kicker">理财第一课</span>
+                <span class="lesson-title">先学会攒钱，再谈投资</span>
+                <span class="lesson-meta">3 分钟读完 · 入门</span>
+              </div>
+              <div class="lesson-badge">穗</div>
+            </div>
+
+            <!-- 最近账目 -->
+            <div class="sec">
+              <span class="sec-title">最近账目</span>
+              <span class="sec-more">查看全部 ›</span>
+            </div>
+
+            <div class="card list-card">
+              <div class="rec">
+                <span class="glyph glyph-sm" style="background:#E4EFE9;color:#1E6B54">活</span>
+                <div class="rec-main">
+                  <span class="rec-note">洗衣</span>
+                  <span class="rec-sub">生活 · 17:20 · 微信</span>
+                </div>
+                <span class="rec-amount num">-¥25.30</span>
+              </div>
+              <div class="rec">
+                <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                <div class="rec-main">
+                  <span class="rec-note">奶茶</span>
+                  <span class="rec-sub">餐饮 · 15:42 · 微信</span>
+                </div>
+                <span class="rec-amount num">-¥15.00</span>
+              </div>
+              <div class="rec">
+                <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">行</span>
+                <div class="rec-main">
+                  <span class="rec-note">地铁</span>
+                  <span class="rec-sub">出行 · 13:05 · 支付宝</span>
+                </div>
+                <span class="rec-amount num">-¥4.00</span>
+              </div>
+            </div>
+
+            <div class="tab-space"></div>
+          </div>
+        </div>
+
+        <!-- 底部 TabBar：首页高亮 -->
+        <nav class="tabbar">
+          <div class="tb-item on">
+            <span class="ico">
+              <span class="i-home"><span class="roof"></span><span class="body"></span></span>
+            </span>
+            <span class="lb">首页</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-bill"></span></span>
+            <span class="lb">账单</span>
+          </div>
+          <div class="tb-item tb-center">
+            <div class="add-btn"><span class="plus"></span><span class="plus v"></span></div>
+            <span class="lb lb-add">记一笔</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-coin"><span class="i-coin-txt">¥</span></span></span>
+            <span class="lb">攒钱</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-me"><span class="head"></span><span class="sh"></span></span></span>
+            <span class="lb">我的</span>
+          </div>
+          <div class="home-ind"></div>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- ====================================================
+         02 账单 · 明细
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">02</span>账单 · 明细
+        <span class="unit-cap">Tab · 账单</span>
+      </figcaption>
+
+      <div class="device s-bills">
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app">
+          <div class="nav">
+            <div class="nav-gap"></div>
+            <div class="nav-big">
+              <div class="nav-big-main">
+                <span class="nav-big-title">账单</span>
+                <span class="nav-big-sub">每一笔都算数</span>
+              </div>
+              <div class="nav-big-right">
+                <div class="ms">
+                  <span class="ms-btn">‹</span>
+                  <span class="ms-label">2026年12月</span>
+                  <span class="ms-btn dis">›</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page">
+
+            <!-- 本月汇总 -->
+            <div class="sum">
+              <div class="sum-item">
+                <span class="sum-cap">支出</span>
+                <span class="sum-num num">1,732.60</span>
+              </div>
+              <div class="sum-line"></div>
+              <div class="sum-item">
+                <span class="sum-cap">收入</span>
+                <span class="sum-num num">2,580.00</span>
+              </div>
+              <div class="sum-line"></div>
+              <div class="sum-item">
+                <span class="sum-cap">结余</span>
+                <span class="sum-num num pos">847.40</span>
+              </div>
+            </div>
+
+            <!-- 视图切换：明细 / 分析 -->
+            <div class="view-seg">
+              <div class="seg-item on">明细</div>
+              <div class="seg-item">分析</div>
+            </div>
+
+            <!-- 12月30日 周三 -->
+            <div class="day">
+              <div class="day-head">
+                <span class="day-label">12月30日</span>
+                <span class="day-week">周三</span>
+                <span class="flex1"></span>
+                <span class="day-sum num">-63.80</span>
+              </div>
+              <div class="card list-card">
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#E4EFE9;color:#1E6B54">活</span>
+                  <div class="rec-main">
+                    <span class="rec-note">洗衣</span>
+                    <span class="rec-sub">生活 · 17:20 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥25.30</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">奶茶</span>
+                    <span class="rec-sub">餐饮 · 15:42 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥15.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">行</span>
+                  <div class="rec-main">
+                    <span class="rec-note">地铁</span>
+                    <span class="rec-sub">出行 · 13:05 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥4.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">食堂午餐</span>
+                    <span class="rec-sub">餐饮 · 12:26 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥13.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">包子+粥</span>
+                    <span class="rec-sub">餐饮 · 07:32 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥6.50</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 12月29日 周二 -->
+            <div class="day">
+              <div class="day-head">
+                <span class="day-label">12月29日</span>
+                <span class="day-week">周二</span>
+                <span class="flex1"></span>
+                <span class="day-sum num">-54.10</span>
+              </div>
+              <div class="card list-card">
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">食堂晚餐</span>
+                    <span class="rec-sub">餐饮 · 18:10 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥14.60</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#ECECF8;color:#5B5FA8">学</span>
+                  <div class="rec-main">
+                    <span class="rec-note">打印资料</span>
+                    <span class="rec-sub">学习 · 16:30 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥11.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEEDF;color:#C9803A">外</span>
+                  <div class="rec-main">
+                    <span class="rec-note">外卖·盖饭</span>
+                    <span class="rec-sub">外卖 · 12:30 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥21.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">行</span>
+                  <div class="rec-main">
+                    <span class="rec-note">共享单车</span>
+                    <span class="rec-sub">出行 · 13:05 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥2.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">豆浆油条</span>
+                    <span class="rec-sub">餐饮 · 07:45 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥5.50</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 12月28日 周一 -->
+            <div class="day">
+              <div class="day-head">
+                <span class="day-label">12月28日</span>
+                <span class="day-week">周一</span>
+                <span class="flex1"></span>
+                <span class="day-sum num">-77.60</span>
+              </div>
+              <div class="card list-card">
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEEDF;color:#C9803A">外</span>
+                  <div class="rec-main">
+                    <span class="rec-note">外卖</span>
+                    <span class="rec-sub">外卖 · 19:15 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥24.60</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#E4EFE9;color:#1E6B54">活</span>
+                  <div class="rec-main">
+                    <span class="rec-note">日用品</span>
+                    <span class="rec-sub">生活 · 17:20 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥19.50</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">冰美式</span>
+                    <span class="rec-sub">餐饮 · 15:20 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥12.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">行</span>
+                  <div class="rec-main">
+                    <span class="rec-note">地铁</span>
+                    <span class="rec-sub">出行 · 13:05 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥4.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">食堂午餐</span>
+                    <span class="rec-sub">餐饮 · 12:18 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥12.50</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEAE5;color:#C05A45">食</span>
+                  <div class="rec-main">
+                    <span class="rec-note">豆浆油条</span>
+                    <span class="rec-sub">餐饮 · 07:45 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥5.00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 12月27日 周日 -->
+            <div class="day">
+              <div class="day-head">
+                <span class="day-label">12月27日</span>
+                <span class="day-week">周日</span>
+                <span class="flex1"></span>
+                <span class="day-sum num">-118.40</span>
+              </div>
+              <div class="card list-card">
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#F7EDE0;color:#B4763A">购</span>
+                  <div class="rec-main">
+                    <span class="rec-note">衣服</span>
+                    <span class="rec-sub">购物 · 21:12 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥82.40</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#F7E9F2;color:#A05A8C">娱</span>
+                  <div class="rec-main">
+                    <span class="rec-note">桌游</span>
+                    <span class="rec-sub">娱乐 · 19:30 · 支付宝</span>
+                  </div>
+                  <span class="rec-amount num">-¥21.00</span>
+                </div>
+                <div class="rec">
+                  <span class="glyph glyph-sm" style="background:#FBEEDF;color:#C9803A">外</span>
+                  <div class="rec-main">
+                    <span class="rec-note">外卖</span>
+                    <span class="rec-sub">外卖 · 12:30 · 微信</span>
+                  </div>
+                  <span class="rec-amount num">-¥15.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hint">长按任意一笔可以删除</div>
+            <div class="tab-space"></div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tb-item">
+            <span class="ico">
+              <span class="i-home"><span class="roof"></span><span class="body"></span></span>
+            </span>
+            <span class="lb">首页</span>
+          </div>
+          <div class="tb-item on">
+            <span class="ico"><span class="i-bill"></span></span>
+            <span class="lb">账单</span>
+          </div>
+          <div class="tb-item tb-center">
+            <div class="add-btn"><span class="plus"></span><span class="plus v"></span></div>
+            <span class="lb lb-add">记一笔</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-coin"><span class="i-coin-txt">¥</span></span></span>
+            <span class="lb">攒钱</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-me"><span class="head"></span><span class="sh"></span></span></span>
+            <span class="lb">我的</span>
+          </div>
+          <div class="home-ind"></div>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- ====================================================
+         03 账单 · 分析
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">03</span>账单 · 分析
+        <span class="unit-cap">下滑可见每日支出</span>
+      </figcaption>
+
+      <div class="device s-bills">
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app">
+          <div class="nav">
+            <div class="nav-gap"></div>
+            <div class="nav-big">
+              <div class="nav-big-main">
+                <span class="nav-big-title">账单</span>
+                <span class="nav-big-sub">每一笔都算数</span>
+              </div>
+              <div class="nav-big-right">
+                <div class="ms">
+                  <span class="ms-btn">‹</span>
+                  <span class="ms-label">2026年12月</span>
+                  <span class="ms-btn dis">›</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page">
+
+            <div class="sum">
+              <div class="sum-item">
+                <span class="sum-cap">支出</span>
+                <span class="sum-num num">1,732.60</span>
+              </div>
+              <div class="sum-line"></div>
+              <div class="sum-item">
+                <span class="sum-cap">收入</span>
+                <span class="sum-num num">2,580.00</span>
+              </div>
+              <div class="sum-line"></div>
+              <div class="sum-item">
+                <span class="sum-cap">结余</span>
+                <span class="sum-num num pos">847.40</span>
+              </div>
+            </div>
+
+            <div class="view-seg">
+              <div class="seg-item">明细</div>
+              <div class="seg-item on">分析</div>
+            </div>
+
+            <!-- 支出构成：9 个分类，占比合计 100% -->
+            <div class="card">
+              <div class="chart-head">
+                <span class="h2">支出构成</span>
+                <span class="small muted">共 ¥1,732.60</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#C05A45"></span><span class="cb-label">餐饮</span></div>
+                  <span class="cb-amount num">¥554.44</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:32%;background:#C05A45"></div></div>
+                <span class="cb-meta">32% · 40 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#C9803A"></span><span class="cb-label">外卖</span></div>
+                  <span class="cb-amount num">¥363.85</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:21%;background:#C9803A"></div></div>
+                <span class="cb-meta">21% · 17 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#B4763A"></span><span class="cb-label">购物</span></div>
+                  <span class="cb-amount num">¥242.56</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:14%;background:#B4763A"></div></div>
+                <span class="cb-meta">14% · 4 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#C9A24B"></span><span class="cb-label">社交</span></div>
+                  <span class="cb-amount num">¥155.93</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:9%;background:#C9A24B"></div></div>
+                <span class="cb-meta">9% · 2 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#3C7A8C"></span><span class="cb-label">出行</span></div>
+                  <span class="cb-amount num">¥121.28</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:7%;background:#3C7A8C"></div></div>
+                <span class="cb-meta">7% · 28 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#5B5FA8"></span><span class="cb-label">学习</span></div>
+                  <span class="cb-amount num">¥103.96</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:6%;background:#5B5FA8"></div></div>
+                <span class="cb-meta">6% · 3 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#A05A8C"></span><span class="cb-label">娱乐</span></div>
+                  <span class="cb-amount num">¥86.63</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:5%;background:#A05A8C"></div></div>
+                <span class="cb-meta">5% · 2 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#1E6B54"></span><span class="cb-label">生活</span></div>
+                  <span class="cb-amount num">¥69.30</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:4%;background:#1E6B54"></div></div>
+                <span class="cb-meta">4% · 3 笔</span>
+              </div>
+
+              <div class="cb">
+                <div class="cb-top">
+                  <div class="cb-name"><span class="dot" style="background:#7A6A4F"></span><span class="cb-label">住宿</span></div>
+                  <span class="cb-amount num">¥34.65</span>
+                </div>
+                <div class="cb-track"><div class="cb-fill" style="width:2%;background:#7A6A4F"></div></div>
+                <span class="cb-meta">2% · 1 笔</span>
+              </div>
+            </div>
+
+            <!-- 每日支出：31 根柱子，最高的一天 Dec 19 = 120.62，今天（30 日）深绿 -->
+            <div class="card">
+              <div class="chart-head">
+                <span class="h2">每日支出</span>
+                <span class="small muted">柱子越高，那天花得越多</span>
+              </div>
+
+              <div class="trend">
+                <div class="t-col"><div class="t-fill" style="height:30.68px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:26.00px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:29.12px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:27.56px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:52.52px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:46.28px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:32.76px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:28.08px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:29.64px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:31.72px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:36.40px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:85.80px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:62.40px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:50.96px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:34.84px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:27.04px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:32.76px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:37.96px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:91.52px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:56.68px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:33.28px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:29.12px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:34.84px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:40.04px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:42.12px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:46.28px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:89.96px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:58.76px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:41.08px"></div></div>
+                <div class="t-col"><div class="t-fill today" style="height:48.36px"></div></div>
+                <div class="t-col"><div class="t-fill" style="height:1.56px"></div></div>
+              </div>
+
+              <div class="t-axis">
+                <span class="t-x">1</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">5</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">10</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">15</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">20</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">25</span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x"></span>
+                <span class="t-x">30</span>
+                <span class="t-x"></span>
+              </div>
+            </div>
+
+            <!-- 小额高频 -->
+            <div class="card">
+              <div class="chart-head">
+                <span class="h2">小额高频</span>
+                <span class="small muted">最容易被忽略的支出</span>
+              </div>
+              <div class="kw">
+                <span class="kw-name">外卖</span>
+                <span class="kw-count">17 次</span>
+                <span class="flex1"></span>
+                <span class="kw-amount num">¥363.85</span>
+              </div>
+              <div class="kw">
+                <span class="kw-name">奶茶 / 咖啡</span>
+                <span class="kw-count">11 次</span>
+                <span class="flex1"></span>
+                <span class="kw-amount num">¥136.50</span>
+              </div>
+              <div class="kw">
+                <span class="kw-name">打车</span>
+                <span class="kw-count">1 次</span>
+                <span class="flex1"></span>
+                <span class="kw-amount num">¥22.80</span>
+              </div>
+            </div>
+
+            <div class="tab-space"></div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tb-item">
+            <span class="ico">
+              <span class="i-home"><span class="roof"></span><span class="body"></span></span>
+            </span>
+            <span class="lb">首页</span>
+          </div>
+          <div class="tb-item on">
+            <span class="ico"><span class="i-bill"></span></span>
+            <span class="lb">账单</span>
+          </div>
+          <div class="tb-item tb-center">
+            <div class="add-btn"><span class="plus"></span><span class="plus v"></span></div>
+            <span class="lb lb-add">记一笔</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-coin"><span class="i-coin-txt">¥</span></span></span>
+            <span class="lb">攒钱</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-me"><span class="head"></span><span class="sh"></span></span></span>
+            <span class="lb">我的</span>
+          </div>
+          <div class="home-ind"></div>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- ====================================================
+         04 记账
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">04</span>记账
+        <span class="unit-cap">navigateTo · 无 TabBar</span>
+      </figcaption>
+
+      <div class="device s-add">
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app s-add">
+          <!-- 返回 + 居中标题 -->
+          <div class="nav">
+            <div class="nav-bar">
+              <div class="nav-back"><span class="chev"></span></div>
+              <span class="nav-title">记一笔</span>
+            </div>
+          </div>
+
+          <div class="add-top">
+
+            <!-- 支出 / 收入 -->
+            <div class="seg">
+              <div class="seg-item on">支出</div>
+              <div class="seg-item">收入</div>
+            </div>
+
+            <!-- 金额 -->
+            <div class="amount-row">
+              <span class="cur">¥</span>
+              <span class="amount num">48.00</span>
+              <span class="caret"></span>
+            </div>
+
+            <!-- 分类横滑 -->
+            <div class="cat-scroll">
+              <div class="cat on">
+                <div class="glyph" style="background:#FBEAE5;color:#C05A45">食</div>
+                <span class="cat-name">餐饮</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#FBEEDF;color:#C9803A">外</div>
+                <span class="cat-name">外卖</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#E5F2F5;color:#3C7A8C">行</div>
+                <span class="cat-name">出行</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#ECECF8;color:#5B5FA8">学</div>
+                <span class="cat-name">学习</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#F7EDE0;color:#B4763A">购</div>
+                <span class="cat-name">购物</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#F7E9F2;color:#A05A8C">娱</div>
+                <span class="cat-name">娱乐</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#F8F1DE;color:#C9A24B">聚</div>
+                <span class="cat-name">社交</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#E4EFE9;color:#1E6B54">活</div>
+                <span class="cat-name">生活</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#F1ECE2;color:#7A6A4F">住</div>
+                <span class="cat-name">住宿</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#FAE7E4;color:#B4433A">医</div>
+                <span class="cat-name">医疗</span>
+              </div>
+              <div class="cat">
+                <div class="glyph" style="background:#EFEFEC;color:#8C978F">其</div>
+                <span class="cat-name">其他</span>
+              </div>
+            </div>
+
+            <!-- 日期 / 账户 -->
+            <div class="meta-row">
+              <div class="meta-item">
+                <span class="meta-k">今天</span>
+                <span class="meta-arrow">▾</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-k">微信</span>
+                <span class="meta-arrow">▾</span>
+              </div>
+            </div>
+
+            <!-- 备注 -->
+            <div class="note-row">
+              <div class="note-input">和室友吃火锅，AA</div>
+            </div>
+          </div>
+
+          <!-- 数字键盘 -->
+          <div class="pad">
+            <div class="pad-nums">
+              <div class="key">7</div>
+              <div class="key">8</div>
+              <div class="key">9</div>
+              <div class="key">4</div>
+              <div class="key">5</div>
+              <div class="key">6</div>
+              <div class="key">1</div>
+              <div class="key">2</div>
+              <div class="key">3</div>
+              <div class="key">.</div>
+              <div class="key">0</div>
+              <div class="key key-del">⌫</div>
+            </div>
+            <div class="pad-ok">完成</div>
+          </div>
+        </div>
+
+        <div class="home-ind"></div>
+      </div>
+    </figure>
+
+    <!-- ====================================================
+         05 攒钱
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">05</span>攒钱
+        <span class="unit-cap">Tab · 攒钱</span>
+      </figcaption>
+
+      <div class="device s-save">
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app">
+          <div class="nav">
+            <div class="nav-gap"></div>
+            <div class="nav-big">
+              <div class="nav-big-main">
+                <span class="nav-big-title">攒钱</span>
+                <span class="nav-big-sub">先有结余，才有底气</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="page">
+
+            <!-- 累计攒下 -->
+            <section class="hero">
+              <span class="hero-cap">累计攒下</span>
+              <div class="hero-amount">
+                <span class="rmb">¥</span>
+                <span class="hero-num num">2,205</span>
+              </div>
+              <div class="hero-foot">
+                <span class="hero-note">3 个目标 · 已完成 0 个</span>
+                <span class="hero-note">攒钱不是省吃俭用，是把钱放到想去的地方</span>
+              </div>
+            </section>
+
+            <!-- 我的目标 -->
+            <div class="sec">
+              <span class="sec-title">我的目标</span>
+              <span class="sec-more">＋ 新建</span>
+            </div>
+
+            <div class="goal">
+              <div class="g-head">
+                <span class="glyph" style="background:#E5F2F5;color:#3C7A8C">旅</span>
+                <div class="g-main">
+                  <span class="g-title">寒假旅行基金</span>
+                  <span class="g-note">去一趟海边，说走就走</span>
+                </div>
+                <span class="g-add">攒一笔</span>
+              </div>
+              <div class="bar g-bar">
+                <div class="bar-fill" style="width:53%;background:#3C7A8C"></div>
+              </div>
+              <div class="g-foot">
+                <span class="num g-saved">¥640.00</span>
+                <span class="g-target">/ ¥1,200</span>
+                <span class="flex1"></span>
+                <span class="g-pct num" style="color:#3C7A8C">53%</span>
+              </div>
+            </div>
+
+            <div class="goal">
+              <div class="g-head">
+                <span class="glyph" style="background:#ECECF8;color:#5B5FA8">机</span>
+                <div class="g-main">
+                  <span class="g-title">换副新耳机</span>
+                  <span class="g-note">旧的已经撑了三年</span>
+                </div>
+                <span class="g-add">攒一笔</span>
+              </div>
+              <div class="bar g-bar">
+                <div class="bar-fill" style="width:36%;background:#5B5FA8"></div>
+              </div>
+              <div class="g-foot">
+                <span class="num g-saved">¥215.00</span>
+                <span class="g-target">/ ¥600</span>
+                <span class="flex1"></span>
+                <span class="g-pct num" style="color:#5B5FA8">36%</span>
+              </div>
+            </div>
+
+            <div class="goal">
+              <div class="g-head">
+                <span class="glyph" style="background:#E4EFE9;color:#1E6B54">备</span>
+                <div class="g-main">
+                  <span class="g-title">应急备用金</span>
+                  <span class="g-note">够撑一个月生活费</span>
+                </div>
+                <span class="g-add">攒一笔</span>
+              </div>
+              <div class="bar g-bar">
+                <div class="bar-fill" style="width:68%;background:#1E6B54"></div>
+              </div>
+              <div class="g-foot">
+                <span class="num g-saved">¥1,350.00</span>
+                <span class="g-target">/ ¥2,000</span>
+                <span class="flex1"></span>
+                <span class="g-pct num" style="color:#1E6B54">68%</span>
+              </div>
+            </div>
+
+            <!-- 攒钱计划 -->
+            <div class="sec">
+              <span class="sec-title">攒钱计划</span>
+              <span class="sec-more">点开看玩法</span>
+            </div>
+
+            <div class="plan">
+              <span class="glyph glyph-sm" style="background:#F8F1DE;color:#C9A24B">周</span>
+              <div class="p-main">
+                <span class="p-name">52 周攒钱挑战</span>
+                <span class="p-desc">第 1 周存 10 元，第 2 周 20 元……一年能攒下 13780 元</span>
+              </div>
+              <span class="p-arrow">›</span>
+            </div>
+
+            <div class="plan">
+              <span class="glyph glyph-sm" style="background:#E5F2F5;color:#3C7A8C">零</span>
+              <div class="p-main">
+                <span class="p-name">零钱凑整</span>
+                <span class="p-desc">每次花完钱，把零头凑成整数存起来</span>
+              </div>
+              <span class="p-arrow">›</span>
+            </div>
+
+            <div class="plan">
+              <span class="glyph glyph-sm" style="background:#E4EFE9;color:#1E6B54">期</span>
+              <div class="p-main">
+                <span class="p-name">学期目标制</span>
+                <span class="p-desc">开学先定一个学期目标，按周拆成小份</span>
+              </div>
+              <span class="p-arrow">›</span>
+            </div>
+
+            <div class="tab-space"></div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tb-item">
+            <span class="ico">
+              <span class="i-home"><span class="roof"></span><span class="body"></span></span>
+            </span>
+            <span class="lb">首页</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-bill"></span></span>
+            <span class="lb">账单</span>
+          </div>
+          <div class="tb-item tb-center">
+            <div class="add-btn"><span class="plus"></span><span class="plus v"></span></div>
+            <span class="lb lb-add">记一笔</span>
+          </div>
+          <div class="tb-item on">
+            <span class="ico"><span class="i-coin"><span class="i-coin-txt">¥</span></span></span>
+            <span class="lb">攒钱</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-me"><span class="head"></span><span class="sh"></span></span></span>
+            <span class="lb">我的</span>
+          </div>
+          <div class="home-ind"></div>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- ====================================================
+         06 我的
+         ==================================================== -->
+    <figure class="unit">
+      <figcaption>
+        <span class="unit-idx">06</span>我的
+        <span class="unit-cap">Tab · 我的</span>
+      </figcaption>
+
+      <div class="device s-mine">
+        <div class="statusbar">
+          <span class="sb-time">9:41</span>
+          <span class="sb-right">
+            <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+            <span class="sb-wifi"><i></i><i></i><i></i><b></b></span>
+            <span class="sb-battery"><i></i><b></b></span>
+          </span>
+        </div>
+        <div class="island"></div>
+        <div class="capsule">
+          <span class="cap-dots"><i></i><i></i><i></i></span>
+          <span class="cap-div"></span>
+          <span class="cap-cir"><i></i></span>
+        </div>
+
+        <div class="app">
+          <div class="nav">
+            <div class="nav-gap"></div>
+            <div class="nav-big">
+              <div class="nav-big-main">
+                <span class="nav-big-title">我的</span>
+                <span class="nav-big-sub">把日子过成账本</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="page">
+
+            <!-- 用户卡 -->
+            <div class="user">
+              <div class="avatar">满</div>
+              <div class="user-main">
+                <div class="user-name-row">
+                  <span class="user-name">林小满</span>
+                  <span class="user-level">养成中</span>
+                </div>
+                <span class="user-school">计算机学院 · 大二</span>
+                <span class="user-hint">再记 7 天升到「稳定选手」</span>
+              </div>
+            </div>
+
+            <!-- 数据 -->
+            <div class="stats">
+              <div class="stat">
+                <span class="stat-num num">23</span>
+                <span class="stat-cap">记账天数</span>
+              </div>
+              <div class="stat-line"></div>
+              <div class="stat">
+                <span class="stat-num num">7</span>
+                <span class="stat-cap">连续打卡</span>
+              </div>
+              <div class="stat-line"></div>
+              <div class="stat">
+                <span class="stat-num num">168</span>
+                <span class="stat-cap">累计笔数</span>
+              </div>
+            </div>
+
+            <!-- 成就 -->
+            <div class="sec">
+              <span class="sec-title">成就</span>
+              <span class="sec-more">已解锁 3/4</span>
+            </div>
+
+            <div class="badges">
+              <div class="badge">
+                <div class="badge-icon got">始</div>
+                <span class="badge-name on">第一笔</span>
+              </div>
+              <div class="badge">
+                <div class="badge-icon got">七</div>
+                <span class="badge-name on">连记七天</span>
+              </div>
+              <div class="badge">
+                <div class="badge-icon got">千</div>
+                <span class="badge-name on">攒钱破千</span>
+              </div>
+              <div class="badge">
+                <div class="badge-icon">满</div>
+                <span class="badge-name">记满一月</span>
+              </div>
+            </div>
+
+            <!-- 功能 -->
+            <div class="sec">
+              <span class="sec-title">更多</span>
+            </div>
+
+            <div class="card menu">
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#F8F1DE;color:#A8842F">学</div>
+                <span class="menu-name">理财学堂</span>
+                <span class="menu-value">6 篇</span>
+                <span class="menu-arrow">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#E4EFE9;color:#1E6B54">预</div>
+                <span class="menu-name">每月预算</span>
+                <span class="menu-value num">¥2,000</span>
+                <span class="menu-arrow">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#E5F2F5;color:#3C7A8C">类</div>
+                <span class="menu-name">自定义分类</span>
+                <span class="menu-value">开发中</span>
+                <span class="menu-arrow">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#ECECF8;color:#5B5FA8">出</div>
+                <span class="menu-name">导出账单</span>
+                <span class="menu-value">CSV</span>
+                <span class="menu-arrow">›</span>
+              </div>
+            </div>
+
+            <div class="card menu">
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#F7EDE0;color:#B4763A">演</div>
+                <span class="menu-name">恢复演示数据</span>
+                <span class="menu-arrow">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-icon" style="background:#EFEFEC;color:#8C978F">关</div>
+                <span class="menu-name">关于青穗</span>
+                <span class="menu-arrow">›</span>
+              </div>
+            </div>
+
+            <div class="ver">青穗 v0.1 · 比赛演示版</div>
+            <div class="tab-space"></div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tb-item">
+            <span class="ico">
+              <span class="i-home"><span class="roof"></span><span class="body"></span></span>
+            </span>
+            <span class="lb">首页</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-bill"></span></span>
+            <span class="lb">账单</span>
+          </div>
+          <div class="tb-item tb-center">
+            <div class="add-btn"><span class="plus"></span><span class="plus v"></span></div>
+            <span class="lb lb-add">记一笔</span>
+          </div>
+          <div class="tb-item">
+            <span class="ico"><span class="i-coin"><span class="i-coin-txt">¥</span></span></span>
+            <span class="lb">攒钱</span>
+          </div>
+          <div class="tb-item on">
+            <span class="ico"><span class="i-me"><span class="head"></span><span class="sh"></span></span></span>
+            <span class="lb">我的</span>
+          </div>
+          <div class="home-ind"></div>
+        </nav>
+      </div>
+    </figure>
+
+  </main>
+
+  <!-- ======================================================
+       主色板 + 设计说明
+       ====================================================== -->
+  <section class="spec">
+    <div class="spec-head">
+      <h2>主色板</h2>
+      <p>6 个核心色 · 可直接截图进 PPT</p>
+    </div>
+
+    <div class="swatches">
+      <div class="swatch">
+        <div class="chip" style="background:#1E6B54"></div>
+        <div class="sw-meta">
+          <b>墨绿</b>
+          <span>#1E6B54</span>
+          <em>主色 · 按钮 / 进度 / 选中态</em>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#17332B"></div>
+        <div class="sw-meta">
+          <b>深绿</b>
+          <span>#17332B</span>
+          <em>深色卡 · 预算 / 攒钱头图</em>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#C9A24B"></div>
+        <div class="sw-meta">
+          <b>麦金</b>
+          <span>#C9A24B</span>
+          <em>点缀 · 预算环 / 徽章 / 等级</em>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#F4F1E9"></div>
+        <div class="sw-meta">
+          <b>纸白</b>
+          <span>#F4F1E9</span>
+          <em>底色 · 页面 / 深卡文字</em>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#1B2A24"></div>
+        <div class="sw-meta">
+          <b>墨黑</b>
+          <span>#1B2A24</span>
+          <em>正文 · 标题 / 金额数字</em>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#8C978F"></div>
+        <div class="sw-meta">
+          <b>雾灰</b>
+          <span>#8C978F</span>
+          <em>辅助 · 说明 / 次要标签</em>
+        </div>
+      </div>
+    </div>
+
+    <p class="design-note">
+      <b>设计说明</b>　以「纸白 + 墨绿 + 麦金」建立克制的学生理财气质：纸白作底降低视觉噪音，墨绿承担行动与信任，
+      麦金只出现在预算环、徽章与等级上作为奖励色。分类图标用「一个汉字 + 低饱和色块」替代 emoji，无需任何图片资源；
+      卡片统一 28rpx 大圆角与极淡投影，金额与百分比使用等宽数字（tabular-nums）加负字距，保证纵向对齐。
+    </p>
+
+    <div class="page-foot">青穗 · 界面预览　|　6 屏静态视觉稿　|　数据为比赛演示口径</div>
+  </section>
+
+</div>
+</body>
+</html>
