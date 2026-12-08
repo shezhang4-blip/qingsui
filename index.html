@@ -65,8 +65,8 @@ body{
 .sec{display:flex;align-items:baseline;justify-content:space-between;padding:5px 2px 10px}
 .sec-t{font-size:16px;font-weight:600;letter-spacing:-.2px}
 .sec-m{font-size:12px;color:var(--muted);cursor:pointer}
-.glyph{width:39px;height:39px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:15.5px;font-weight:600;flex-shrink:0}
-.glyph.sm{width:29px;height:29px;border-radius:10px;font-size:12.5px}
+.glyph{width:39px;height:39px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex-shrink:0;line-height:1}
+.glyph.sm{width:29px;height:29px;border-radius:10px;font-size:15px}
 .bar{height:6px;border-radius:6px;background:#EFEBE1;overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:6px}
 .empty{padding:48px 0;text-align:center;color:#B3BCB6;font-size:13px}
@@ -230,6 +230,23 @@ a[href*="netlify.com"][target="_blank"]{
 .kw:last-child{border-bottom:0}
 .kw-n{font-size:13px} .kw-c{font-size:10.5px;color:#A6B0AA;margin-left:6px}
 .kw-a{margin-left:auto;font-size:13.5px;font-weight:600}
+
+/* ---------- 记账页：大类标签 + 二级图标 ---------- */
+.cat-tabs{display:flex;overflow-x:auto;gap:6px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tabs>b{flex:0 0 auto;height:30px;line-height:30px;padding:0 11px;border-radius:15px;background:#fff;
+  color:#7C8A83;font-size:12.5px;font-weight:500;white-space:nowrap;border:0;cursor:pointer;font-family:inherit}
+.cat-tabs>b.on{background:var(--ink);color:var(--paper);font-weight:600}
+
+.sub-scroll{display:flex;overflow-x:auto;margin:0 -16px;padding:2px 16px 2px;scrollbar-width:none}
+.sub-scroll::-webkit-scrollbar{display:none}
+.sub{flex:0 0 59px;text-align:center;padding:3px 0;cursor:pointer}
+.sub-e{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:21px;margin:0 auto;line-height:1;transition:transform .16s;
+  box-shadow:0 2px 7px rgba(27,42,36,.05)}
+.sub.on .sub-e{transform:scale(1.07);box-shadow:0 0 0 1.5px var(--green),0 5px 11px rgba(27,42,36,.13)}
+.sub-n{font-size:11px;color:#7C8A83;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.on .sub-n{color:var(--ink);font-weight:600}
 
 /* ---------- 记账页 ---------- */
 .addwrap{display:flex;flex-direction:column;height:100%}
@@ -477,29 +494,91 @@ a[href*="netlify.com"][target="_blank"]{
      2. 分类（与小程序 utils/cats.js 完全一致）
      ============================================================ */
   var EXPENSE_CATS = [
-    { id: 'food', name: '餐饮', g: '食', c: '#C05A45', b: '#FBEAE5' },
-    { id: 'takeout', name: '外卖', g: '外', c: '#C9803A', b: '#FBEEDF' },
-    { id: 'transport', name: '出行', g: '行', c: '#3C7A8C', b: '#E5F2F5' },
-    { id: 'study', name: '学习', g: '学', c: '#5B5FA8', b: '#ECECF8' },
-    { id: 'shopping', name: '购物', g: '购', c: '#B4763A', b: '#F7EDE0' },
-    { id: 'fun', name: '娱乐', g: '娱', c: '#A05A8C', b: '#F7E9F2' },
-    { id: 'social', name: '社交', g: '聚', c: '#C9A24B', b: '#F8F1DE' },
-    { id: 'life', name: '生活', g: '活', c: '#1E6B54', b: '#E4EFE9' },
-    { id: 'house', name: '住宿', g: '住', c: '#7A6A4F', b: '#F1ECE2' },
-    { id: 'medical', name: '医疗', g: '医', c: '#B4433A', b: '#FAE7E4' },
-    { id: 'other', name: '其他', g: '其', c: '#8C978F', b: '#EFEFEC' }
+    { id:'eat', name:'吃喝', g:'🍚', c:'#C05A45', b:'#FBEAE5', subs:[
+      {n:'早餐',e:'🥐'},{n:'午餐',e:'🍱'},{n:'晚餐',e:'🍜'},{n:'夜宵',e:'🍢'},{n:'外卖',e:'🥡'},
+      {n:'饮品',e:'🥤'},{n:'水果',e:'🍉'},{n:'零食',e:'🍿'},{n:'火锅',e:'🍲'},{n:'聚餐',e:'🍻'}
+    ]},
+    { id:'traffic', name:'交通', g:'🚌', c:'#3C7A8C', b:'#E5F2F5', subs:[
+      {n:'地铁',e:'🚇'},{n:'公交',e:'🚌'},{n:'打车',e:'🚕'},{n:'单车',e:'🚲'},
+      {n:'火车',e:'🚄'},{n:'机票',e:'✈️'},{n:'停车',e:'🅿️'},{n:'加油',e:'⛽'}
+    ]},
+    { id:'shop', name:'购物', g:'🛒', c:'#B4763A', b:'#F7EDE0', subs:[
+      {n:'服饰',e:'👕'},{n:'鞋包',e:'👜'},{n:'美妆',e:'💄'},{n:'数码',e:'💻'},
+      {n:'家居',e:'🛋️'},{n:'日用',e:'🧴'},{n:'运动',e:'⚽'},{n:'其他',e:'🛍️'}
+    ]},
+    { id:'fun', name:'娱乐', g:'🎬', c:'#A05A8C', b:'#F7E9F2', subs:[
+      {n:'电影',e:'🎬'},{n:'演出',e:'🎤'},{n:'游戏',e:'🎮'},{n:'会员',e:'📺'},
+      {n:'运动',e:'🏃'},{n:'旅游',e:'🧳'},{n:'桌游',e:'🎲'},{n:'唱歌',e:'🎙️'}
+    ]},
+    { id:'life', name:'生活', g:'🏠', c:'#1E6B54', b:'#E4EFE9', subs:[
+      {n:'房租',e:'🏠'},{n:'水电',e:'💡'},{n:'网费',e:'📶'},{n:'话费',e:'📱'},
+      {n:'理发',e:'💇'},{n:'宠物',e:'🐱'},{n:'快递',e:'📦'},{n:'家政',e:'🧹'}
+    ]},
+    { id:'study', name:'学习', g:'📚', c:'#5B5FA8', b:'#ECECF8', subs:[
+      {n:'书籍',e:'📚'},{n:'网课',e:'💻'},{n:'软件',e:'💿'},{n:'打印',e:'🖨️'},
+      {n:'文具',e:'✏️'},{n:'考试',e:'📝'}
+    ]},
+    { id:'medical', name:'医疗', g:'💊', c:'#B4433A', b:'#FAE7E4', subs:[
+      {n:'门诊',e:'🏥'},{n:'药品',e:'💊'},{n:'体检',e:'🩺'},{n:'牙科',e:'🦷'}
+    ]},
+    { id:'social', name:'人情', g:'🎁', c:'#C9A24B', b:'#F8F1DE', subs:[
+      {n:'红包',e:'🧧'},{n:'礼物',e:'🎁'},{n:'请客',e:'🍽️'},{n:'份子',e:'💰'}
+    ]},
+    { id:'other', name:'其他', g:'📌', c:'#8C978F', b:'#EFEFEC', subs:[] }
   ];
+
   var INCOME_CATS = [
-    { id: 'in-living', name: '生活费', g: '生', c: '#1E6B54', b: '#E4EFE9' },
-    { id: 'in-parttime', name: '兼职', g: '兼', c: '#3C7A8C', b: '#E5F2F5' },
-    { id: 'in-scholar', name: '奖学金', g: '奖', c: '#C9A24B', b: '#F8F1DE' },
-    { id: 'in-gift', name: '红包', g: '礼', c: '#C05A45', b: '#FBEAE5' },
-    { id: 'in-invest', name: '理财收益', g: '利', c: '#5B5FA8', b: '#ECECF8' },
-    { id: 'in-other', name: '其他', g: '其', c: '#8C978F', b: '#EFEFEC' }
+    { id:'in-living', name:'生活费', g:'💰', c:'#1E6B54', b:'#E4EFE9', subs:[
+      {n:'家用',e:'🏠'},{n:'转账',e:'💸'},{n:'其他',e:'💰'}
+    ]},
+    { id:'in-parttime', name:'兼职', g:'💼', c:'#3C7A8C', b:'#E5F2F5', subs:[
+      {n:'家教',e:'📖'},{n:'实习',e:'🏢'},{n:'稿费',e:'✍️'},{n:'其他',e:'💼'}
+    ]},
+    { id:'in-scholar', name:'奖学金', g:'🏆', c:'#C9A24B', b:'#F8F1DE', subs:[
+      {n:'校级',e:'🥇'},{n:'国家级',e:'🏅'},{n:'其他',e:'🏆'}
+    ]},
+    { id:'in-gift', name:'红包', g:'🧧', c:'#C05A45', b:'#FBEAE5', subs:[
+      {n:'长辈',e:'👴'},{n:'朋友',e:'👫'},{n:'其他',e:'🧧'}
+    ]},
+    { id:'in-invest', name:'理财收益', g:'📈', c:'#5B5FA8', b:'#ECECF8', subs:[
+      {n:'利息',e:'🏦'},{n:'基金',e:'📊'},{n:'其他',e:'📈'}
+    ]},
+    { id:'in-other', name:'其他', g:'📌', c:'#8C978F', b:'#EFEFEC', subs:[] }
   ];
+
   var CATS = {};
   EXPENSE_CATS.concat(INCOME_CATS).forEach(function (c) { CATS[c.id] = c; });
-  function catOf(id) { return CATS[id] || { id: id, name: '其他', g: '其', c: '#8C978F', b: '#EFEFEC' }; }
+
+  /** 旧分类 id -> 新分类（保证老账目不会丢） */
+  var LEGACY_CAT = {
+    food:'eat', takeout:'eat', transport:'traffic', shopping:'shop',
+    fun:'fun', social:'social', life:'life', house:'life', medical:'medical'
+  };
+
+  function catOf(id) {
+    var key = LEGACY_CAT[id] || id;
+    return CATS[key] || { id:key, name:'其他', g:'📌', c:'#8C978F', b:'#EFEFEC', subs:[] };
+  }
+
+  /** 二级选项 */
+  function subsOf(catId) {
+    var c = catOf(catId);
+    return c.subs || [];
+  }
+
+  /** 找到某大类下的二级（返回 {n,e} 或 null） */
+  function findSub(catId, name) {
+    if (!name) return null;
+    var list = subsOf(catId);
+    for (var i = 0; i < list.length; i++) if (list[i].n === name) return list[i];
+    return null;
+  }
+
+  /** 一条账目显示用哪个 emoji：有二级就用二级的，否则用大类的 */
+  function emojiOf(r) {
+    var st = findSub(r.catId, r.sub);
+    return st ? st.e : catOf(r.catId).g;
+  }
 
   var ARTICLES = [
     {
@@ -602,11 +681,11 @@ a[href*="netlify.com"][target="_blank"]{
 
     var records = [];
     var uid = 1;
-    function push(type, amount, catId, note, date, time, account) {
+    function push(type, amount, catId, sub, note, date, time, account) {
       var v = round2(amount);
       if (!v || v <= 0) return;
       records.push({
-        id: 'r' + uid++, type: type, amount: v, catId: catId, note: note,
+        id: 'r' + uid++, type: type, amount: v, catId: catId, sub: sub || '', note: note,
         date: date, time: time, account: account || pick(['微信', '支付宝', '支付宝', '银行卡']),
         createdAt: date + ' ' + time
       });
@@ -623,26 +702,55 @@ a[href*="netlify.com"][target="_blank"]{
         var wd = new Date(mp[0], mp[1] - 1, d).getDay();
         var weekend = wd === 0 || wd === 6;
 
-        if (chance(0.62)) push('expense', between(4.5, 9), 'food', pick(['豆浆油条', '食堂早餐', '包子+粥']), date, '07:' + pick(['32', '45', '58']));
-        if (chance(0.7)) push('expense', between(9, 15), 'food', pick(['食堂午餐', '一荤两素', '食堂午餐']), date, '12:' + pick(['05', '18', '26']));
-        else push('expense', between(17, 27), 'takeout', pick(['外卖', '外卖·盖饭', '外卖·麻辣烫']), date, '12:' + pick(['12', '30']));
-        if (chance(0.7)) push('expense', between(9, 16), 'food', pick(['食堂晚餐', '食堂晚餐', '面食']), date, '18:' + pick(['10', '25', '40']));
-        else if (chance(0.5)) push('expense', between(16, 26), 'takeout', '外卖', date, '19:' + pick(['02', '15']));
-        if (chance(0.24)) push('expense', between(9, 19), 'food', pick(['奶茶', '冰美式', '果茶', '奶茶']), date, '15:' + pick(['20', '42']));
-        if (chance(0.55)) push('expense', between(2, 6), 'transport', pick(['地铁', '公交', '共享单车']), date, '13:05');
-        if (chance(0.06)) push('expense', between(18, 36), 'transport', '打车', date, '22:10');
-        if (chance(0.085)) push('expense', between(12, 70), 'study', pick(['教材', '打印资料', '网课', '文具']), date, '16:30');
-        if (chance(0.065)) push('expense', between(26, 110), 'shopping', pick(['日用品', '衣服', '数码配件', '零食囤货']), date, '21:12');
-        if (chance(0.045)) push('expense', between(20, 55), 'fun', pick(['电影', '游戏', '演出门票']), date, '20:00');
-        if (chance(0.05)) push('expense', between(30, 90), 'social', pick(['同学聚餐', '生日聚会', '请客']), date, '19:30');
-        if (chance(0.18)) push('expense', between(8, 26), 'life', pick(['洗护用品', '日用品', '话费', '洗衣']), date, '17:20');
-        if (d === 5) push('expense', between(55, 110), 'house', '宿舍水电', date, '09:00', '银行卡');
-        if (chance(0.015)) push('expense', between(20, 120), 'medical', pick(['药店', '门诊']), date, '11:00');
-        if (d === 1) push('income', 2200, 'in-living', '本月生活费', date, '09:00', '银行卡');
-        if (chance(0.015)) push('income', between(100, 300), 'in-parttime', pick(['家教', '兼职稿费', '摄影约拍']), date, '18:40', '支付宝');
-        if (weekend && chance(0.05)) push('expense', between(22, 55), 'fun', pick(['周末电影', '桌游', '看展']), date, '15:00');
+        // 早饭
+        if (chance(0.62)) push('expense', between(4.5, 9), 'eat', '早餐', pick(['豆浆油条', '食堂早餐', '包子+粥']), date, '07:' + pick(['32', '45', '58']));
+        // 午饭
+        if (chance(0.7)) push('expense', between(9, 15), 'eat', '午餐', pick(['食堂午餐', '一荤两素', '食堂午餐']), date, '12:' + pick(['05', '18', '26']));
+        else push('expense', between(17, 27), 'eat', '外卖', pick(['外卖', '外卖·盖饭', '外卖·麻辣烫']), date, '12:' + pick(['12', '30']));
+        // 晚饭
+        if (chance(0.7)) push('expense', between(9, 16), 'eat', '晚餐', pick(['食堂晚餐', '食堂晚餐', '面食']), date, '18:' + pick(['10', '25', '40']));
+        else if (chance(0.5)) push('expense', between(16, 26), 'eat', '外卖', '外卖', date, '19:' + pick(['02', '15']));
+        // 饮品
+        if (chance(0.24)) push('expense', between(9, 19), 'eat', '饮品', pick(['奶茶', '冰美式', '果茶', '奶茶']), date, '15:' + pick(['20', '42']));
+        // 夜宵 / 零食
+        if (chance(0.12)) push('expense', between(6, 18), 'eat', pick(['零食', '夜宵']), pick(['薯片', '水果捞', '烤串']), date, '21:' + pick(['30', '45']));
+        // 交通
+        if (chance(0.55)) {
+          var mv = pick(['地铁', '公交', '共享单车']);
+          push('expense', between(2, 6), 'traffic', mv === '共享单车' ? '单车' : mv, mv, date, '13:05');
+        }
+        if (chance(0.06)) push('expense', between(18, 36), 'traffic', '打车', '打车', date, '22:10');
+        // 学习
+        if (chance(0.085)) {
+          var sv = pick(['书籍', '打印', '网课', '文具']);
+          push('expense', between(12, 70), 'study', sv, pick(['教材', '打印资料', '网课', '文具']), date, '16:30');
+        }
+        // 购物
+        if (chance(0.065)) {
+          var shv = pick(['日用', '服饰', '数码', '其他']);
+          push('expense', between(26, 110), 'shop', shv, pick(['日用品', '衣服', '数码配件', '零食囤货']), date, '21:12');
+        }
+        // 娱乐
+        if (chance(0.045)) push('expense', between(20, 55), 'fun', pick(['电影', '游戏', '演出']), pick(['电影', '游戏', '演出门票']), date, '20:00');
+        // 人情
+        if (chance(0.05)) push('expense', between(30, 90), 'social', pick(['请客', '礼物', '红包']), pick(['同学聚餐', '生日聚会', '请客']), date, '19:30');
+        // 生活
+        if (chance(0.18)) {
+          var lv = pick(['话费', '快递', '理发', '网费']);
+          push('expense', between(8, 26), 'life', lv, pick(['洗护用品', '日用品', '话费', '洗衣']), date, '17:20');
+        }
+        // 水电
+        if (d === 5) push('expense', between(55, 110), 'life', '水电', '宿舍水电', date, '09:00', '银行卡');
+        // 医疗
+        if (chance(0.015)) push('expense', between(20, 120), 'medical', pick(['药品', '门诊']), pick(['药店', '门诊']), date, '11:00');
+
+        // 收入
+        if (d === 1) push('income', 2200, 'in-living', '家用', '本月生活费', date, '09:00', '银行卡');
+        if (chance(0.015)) push('income', between(100, 300), 'in-parttime', pick(['家教', '稿费', '其他']), pick(['家教', '兼职稿费', '摄影约拍']), date, '18:40', '支付宝');
+
+        if (weekend && chance(0.05)) push('expense', between(22, 55), 'fun', pick(['电影', '桌游']), pick(['周末电影', '桌游', '看展']), date, '15:00');
       }
-      if (mp[1] === 9 || mp[1] === 3) push('income', 1500, 'in-scholar', '学期奖学金', month + '-12', '10:00', '银行卡');
+      if (mp[1] === 9 || mp[1] === 3) push('income', 1500, 'in-scholar', '校级', '学期奖学金', month + '-12', '10:00', '银行卡');
     });
 
     records.sort(function (a, b) {
@@ -698,6 +806,21 @@ a[href*="netlify.com"][target="_blank"]{
     DB = emptyBook();
     persist();
   }
+
+  // 老版本的分类 id 迁移到新体系（保证历史账目不会在统计里被拆开）
+  (function migrateCats() {
+    var changed = false;
+    (DB.records || []).forEach(function (r) {
+      var key = LEGACY_CAT[r.catId];
+      if (!key) return;
+      if (r.catId === 'takeout' && !r.sub) r.sub = '外卖';
+      if (r.catId === 'house' && !r.sub) r.sub = '水电';
+      if (r.catId === 'food' && !r.sub) r.sub = '午餐';
+      r.catId = key;
+      changed = true;
+    });
+    if (changed) persist();
+  })();
 
   function persist() {
     if (!storageOK) return;
@@ -822,7 +945,15 @@ a[href*="netlify.com"][target="_blank"]{
         text: pre + '「' + top.name + '」花得最多，' + top.percent + '% 的钱都去了这里，共 ' + money(top.amount)
       });
     }
-    var milk = keywordSpend(ref, ['奶茶', '咖啡', '果茶', '美式']);
+    var milk = { amount: 0, count: 0 };
+    DB.records.forEach(function (r) {
+      if (r.type !== 'expense' || monthOf(r.date) !== ref) return;
+      if (r.sub === '饮品' || /奶茶|咖啡|果茶|美式/.test(r.note || '')) {
+        milk.amount += r.amount;
+        milk.count++;
+      }
+    });
+    milk.amount = round2(milk.amount);
     if (milk.count >= 3) {
       out.push({
         tone: 'warn', icon: '茶', col: '#C9803A', bg: '#FBEEDF',
@@ -886,7 +1017,8 @@ a[href*="netlify.com"][target="_blank"]{
     activeGoal: '',
     addAmount: '',
     addType: 'expense',
-    addCat: 'food',
+    addCat: 'eat',
+    addSub: '',
     addNote: '',
     addAccount: '微信',
     addDate: todayStr()
@@ -932,9 +1064,12 @@ a[href*="netlify.com"][target="_blank"]{
 
   function recRow(r) {
     var cat = catOf(r.catId);
-    return '<div class="rec" data-rid="' + r.id + '">' + glyph(cat, 'sm') +
+    var em = emojiOf(r);
+    var subTxt = r.sub ? ' · ' + r.sub : '';
+    return '<div class="rec" data-rid="' + r.id + '">' +
+      '<div class="glyph sm" style="background:' + cat.b + '">' + em + '</div>' +
       '<div class="rec-m"><span class="rec-n">' + esc(r.note || cat.name) + '</span>' +
-      '<span class="rec-s">' + esc(cat.name) + ' · ' + esc(r.time) + ' · ' + esc(r.account) + '</span></div>' +
+      '<span class="rec-s">' + esc(cat.name) + esc(subTxt) + ' · ' + esc(r.time) + ' · ' + esc(r.account) + '</span></div>' +
       '<div class="rec-a ' + (r.type === 'income' ? 'in' : '') + ' num">' + (r.type === 'income' ? '+' : '-') + '¥' + fmt(r.amount) + '</div></div>';
   }
 
@@ -981,7 +1116,7 @@ a[href*="netlify.com"][target="_blank"]{
 
     html += '<div class="sec"><div class="sec-t">记一笔</div><div class="sec-m" data-act="add-open">自定义 ›</div></div>';
     html += '<div class="quick">';
-    ['food', 'transport', 'shopping', 'study'].forEach(function (id) {
+    ['eat', 'traffic', 'shop', 'study'].forEach(function (id) {
       var c = catOf(id);
       html += '<div class="quick-i" data-act="add-open" data-cat="' + id + '">' + glyph(c) +
         '<div class="quick-n">' + c.name + '</div></div>';
@@ -1123,13 +1258,25 @@ a[href*="netlify.com"][target="_blank"]{
     html += '<div class="amount-row"><span class="cur">¥</span>' +
       '<span class="amt num">' + (amount || '0.00') + '</span><div class="caret"></div></div>';
 
-    html += '<div class="cat-scroll">';
+    // 一级：大类标签
+    html += '<div class="cat-tabs">';
     cats.forEach(function (c) {
-      html += '<div class="cat ' + (state.addCat === c.id ? 'on' : '') + '" data-act="add-cat" data-cat="' + c.id + '">' +
-        '<div class="glyph" style="background:' + c.b + ';color:' + c.c + '">' + c.g + '</div>' +
-        '<div class="cat-n">' + c.name + '</div></div>';
+      html += '<b class="' + (state.addCat === c.id ? 'on' : '') + '" data-act="add-cat" data-cat="' + c.id + '">' +
+        c.g + ' ' + c.name + '</b>';
     });
     html += '</div>';
+
+    // 二级：图标网格（横向滑动）
+    var subs = subsOf(state.addCat);
+    if (subs.length) {
+      html += '<div class="sub-scroll">';
+      subs.forEach(function (sub) {
+        html += '<div class="sub ' + (state.addSub === sub.n ? 'on' : '') + '" data-act="add-sub" data-sub="' + esc(sub.n) + '">' +
+          '<div class="sub-e" style="background:' + catOf(state.addCat).b + '">' + sub.e + '</div>' +
+          '<div class="sub-n">' + sub.n + '</div></div>';
+      });
+      html += '</div>';
+    }
 
     html += '<div class="meta-row">' +
       '<button class="meta-i" data-act="add-date">' + (state.addDate === todayStr() ? '今天' : dayLabel(state.addDate)) + '<span class="arrow">▾</span></button>' +
@@ -1409,7 +1556,8 @@ a[href*="netlify.com"][target="_blank"]{
         state.addNote = '';
         state.addDate = todayStr();
         state.addType = 'expense';
-        state.addCat = el.dataset.cat || 'food';
+        state.addCat = el.dataset.cat || 'eat';
+        state.addSub = '';
         render(true);
         break;
 
@@ -1439,11 +1587,19 @@ a[href*="netlify.com"][target="_blank"]{
       case 'add-type':
         state.addType = el.dataset.t;
         state.addCat = (state.addType === 'income' ? INCOME_CATS : EXPENSE_CATS)[0].id;
+        state.addSub = '';
         render(false);
         break;
 
       case 'add-cat':
         state.addCat = el.dataset.cat;
+        state.addSub = '';
+        render(false);
+        break;
+
+      case 'add-sub':
+        // 再点一次同一个可以取消（表示不细分）
+        state.addSub = state.addSub === el.dataset.sub ? '' : el.dataset.sub;
         render(false);
         break;
 
@@ -1473,6 +1629,7 @@ a[href*="netlify.com"][target="_blank"]{
             type: state.addType,
             amount: round2(amount),
             catId: state.addCat,
+            sub: state.addSub || '',
             note: state.addNote,
             date: state.addDate,
             time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
