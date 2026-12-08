@@ -35,7 +35,7 @@ body{
 }
 .screen{
   flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
-  padding:10px 16px 104px;
+  padding:10px 16px 128px;
   padding-top:calc(env(safe-area-inset-top) + 10px);
   min-height:0;
 }
@@ -472,6 +472,33 @@ a[href*="netlify.com"][target="_blank"]{
 #app.has-wall::before{content:'';position:absolute;left:0;top:0;right:0;bottom:0;
   background:rgba(250,248,242,.78);z-index:0}
 #app.has-wall .screen{position:relative;z-index:1}
+
+/* ---------- 账户页 ---------- */
+.i-wallet{width:17px;height:14px;border:1.5px solid currentColor;border-radius:3.5px;position:relative}
+.i-wallet::after{content:'';position:absolute;right:-2px;top:3.5px;width:5px;height:5px;border-radius:2px 0 0 2px;background:currentColor}
+
+.fab{
+  position:absolute;right:16px;bottom:100%;margin-bottom:10px;width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(150deg,#2E8B6D,#1B5A46);box-shadow:0 8px 20px rgba(30,107,84,.42);
+  border:0;color:#fff;font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-family:inherit;z-index:60
+}
+.fab:active{transform:scale(.93)}
+
+.acc-card{background:#fff;border-radius:15px;margin-bottom:10px;box-shadow:0 4px 15px rgba(27,42,36,.05);overflow:hidden}
+.acc-head{display:flex;align-items:center;padding:14px;cursor:pointer}
+.acc-head:active{background:#FAF8F3}
+.acc-m{flex:1;min-width:0;margin-left:11px}
+.acc-n{font-size:14.5px;font-weight:600;color:var(--ink)}
+.acc-b{font-size:10.5px;color:#A6B0AA;margin-top:3px}
+.acc-b .in{color:var(--green)}
+.acc-b .out{color:var(--red)}
+.acc-bal{font-size:16px;font-weight:700;color:var(--ink);margin-right:6px}
+.acc-bal.neg{color:var(--red)}
+.acc-caret{font-size:16px;color:#D5DBD7;transition:transform .2s;transform:rotate(90deg)}
+.acc-caret.open{transform:rotate(-90deg)}
+.acc-detail{padding:0 14px 6px;border-top:1px solid #F2EEE5}
+.tf-btn{margin:6px 0 10px;background:var(--green);box-shadow:0 6px 16px rgba(30,107,84,.24)}
 
 /* ---------- 弹层 / toast ---------- */
 .mask{position:absolute;inset:0;background:rgba(20,30,26,.45);z-index:100}
@@ -1194,6 +1221,7 @@ a[href*="netlify.com"][target="_blank"]{
     view: 'list',
     learnTab: '全部',
     openArticle: null,
+    openAcc: '',
     sheet: null,
     activeGoal: '',
     addAmount: '',
@@ -1611,6 +1639,68 @@ a[href*="netlify.com"][target="_blank"]{
       '<div class="menu-a">›</div></div>';
   }
 
+  /* ---------- 账户（底部标签页） ---------- */
+  function accMonth(id, month) {
+    var inc = 0, exp = 0;
+    DB.records.forEach(function (r) {
+      if (monthOf(r.date) !== month) return;
+      if (r.type === 'transfer') return;
+      var aid = r.accountId || (accountByName(r.account) || {}).id;
+      if (aid !== id) return;
+      if (r.type === 'income') inc += r.amount; else exp += r.amount;
+    });
+    return { inc: round2(inc), exp: round2(exp) };
+  }
+
+  function screenAccounts() {
+    var month = nowMonth();
+    var total = totalBalance();
+    var mSum = summary(month);
+
+    var html = navBig('账户', DB.settings.accounts.length + ' 个账户 · ' + monthShort(month));
+
+    html += '<div class="hero"><div class="hero-head"><div class="hero-label">总资产</div>' +
+      '<div class="hero-edit" data-act="tab" data-tab="settings">管理</div></div>' +
+      '<div class="hero-amount"><span class="rmb">¥</span><span class="hero-num num">' + fmt(total) + '</span></div>' +
+      '<div class="hero-foot">' +
+      '<div class="foot-i"><div class="foot-n num">¥' + fmt(mSum.income, 0) + '</div><div class="foot-c">本月收入</div></div>' +
+      '<div class="foot-l"></div>' +
+      '<div class="foot-i"><div class="foot-n num">¥' + fmt(mSum.expense, 0) + '</div><div class="foot-c">本月支出</div></div>' +
+      '</div></div>';
+
+    html += '<div class="sec"><div class="sec-t">我的账户</div>' +
+      '<div class="sec-m" data-act="tab" data-tab="settings">增删账户 ›</div></div>';
+
+    accounts().forEach(function (a) {
+      var bal = accBalance(a.id);
+      var ms = accMonth(a.id, month);
+      var open = state.openAcc === a.id;
+      html += '<div class="acc-card">' +
+        '<div class="acc-head" data-act="acc-toggle" data-id="' + a.id + '">' +
+        '<div class="acc-ico" style="background:' + a.color + '22;color:' + a.color + '">' + a.icon + '</div>' +
+        '<div class="acc-m"><div class="acc-n">' + esc(a.name) + '</div>' +
+        '<div class="acc-b">本月 <span class="in">+' + fmt(ms.inc, 0) + '</span> · <span class="out">-' + fmt(ms.exp, 0) + '</span></div></div>' +
+        '<div class="acc-bal num ' + (bal < 0 ? 'neg' : '') + '">¥' + fmt(bal) + '</div>' +
+        '<div class="acc-caret ' + (open ? 'open' : '') + '">›</div></div>';
+
+      if (open) {
+        var list = DB.records.filter(function (r) {
+          if (r.type === 'transfer') return r.from === a.id || r.to === a.id;
+          var aid = r.accountId || (accountByName(r.account) || {}).id;
+          return aid === a.id;
+        }).slice(0, 5);
+        html += '<div class="acc-detail">' +
+          (list.length ? list.map(recRow).join('') : '<div class="empty" style="padding:18px 0">这个账户还没有记录</div>') +
+          '</div>';
+      }
+      html += '</div>';
+    });
+
+    html += '<button class="btn tf-btn" data-act="goto-transfer">⇄　账户间转账</button>';
+    html += '<div class="set-tip" style="text-align:center">余额 = 初始余额 + 收入 − 支出 + 转入 − 转出</div>';
+    return html;
+  }
+
   /* ---------- 外观与账户 ---------- */
   function screenSettings() {
     var html = navBar('外观与账户');
@@ -1684,29 +1774,25 @@ a[href*="netlify.com"][target="_blank"]{
 
   /* ---------- TabBar ---------- */
   function renderTabbar() {
-    var cur = state.screen === 'bills' ? 'bills'
-      : state.screen === 'save' ? 'save'
-      : state.screen === 'mine' ? 'mine'
-      : state.screen === 'home' ? 'home' : '';
+    var cur = state.screen;
     var on = function (k) { return cur === k ? 'on' : ''; };
+    var ic = function (k, cls) { return '<div class="ico ' + on(k) + '">' + cls + '</div>'; };
+    var lb = function (k, t) { return '<div class="lb ' + on(k) + '">' + t + '</div>'; };
 
     tabbarEl.innerHTML =
       '<button class="tb" data-act="tab" data-tab="home">' +
-        '<div class="ico ' + on('home') + '"><div class="i-home"></div></div>' +
-        '<div class="lb ' + on('home') + '">首页</div></button>' +
+        ic('home', '<div class="i-home"></div>') + lb('home', '首页') + '</button>' +
       '<button class="tb" data-act="tab" data-tab="bills">' +
-        '<div class="ico ' + on('bills') + '"><div class="i-bill"></div></div>' +
-        '<div class="lb ' + on('bills') + '">账单</div></button>' +
-      '<button class="tb tb-plus" data-act="add-open">' +
-        '<div class="plus-btn"></div><div class="lb" style="color:#4C5C55">记一笔</div></button>' +
+        ic('bills', '<div class="i-bill"></div>') + lb('bills', '账单') + '</button>' +
+      '<button class="tb" data-act="tab" data-tab="accounts">' +
+        ic('accounts', '<div class="i-wallet"></div>') + lb('accounts', '账户') + '</button>' +
       '<button class="tb" data-act="tab" data-tab="save">' +
-        '<div class="ico ' + on('save') + '"><div class="i-coin">¥</div></div>' +
-        '<div class="lb ' + on('save') + '">攒钱</div></button>' +
+        ic('save', '<div class="i-coin">¥</div>') + lb('save', '攒钱') + '</button>' +
       '<button class="tb" data-act="tab" data-tab="mine">' +
-        '<div class="ico ' + on('mine') + '"><div class="i-me"></div></div>' +
-        '<div class="lb ' + on('mine') + '">我的</div></button>';
+        ic('mine', '<div class="i-me"></div>') + lb('mine', '我的') + '</button>' +
+      '<button class="fab" data-act="add-open" aria-label="记一笔">＋</button>';
 
-    var hideTab = state.screen === 'add' || state.screen === 'learn';
+    var hideTab = state.screen === 'add' || state.screen === 'learn' || state.screen === 'settings';
     tabbarEl.classList.toggle('hide', hideTab);
     screenEl.classList.toggle('no-pad', hideTab);
   }
@@ -1719,6 +1805,7 @@ a[href*="netlify.com"][target="_blank"]{
       case 'mine': return screenMine();
       case 'learn': return screenLearn();
       case 'settings': return screenSettings();
+      case 'accounts': return screenAccounts();
       default: return screenHome();
     }
   }
@@ -2087,6 +2174,21 @@ a[href*="netlify.com"][target="_blank"]{
           a.click();
           toast('已导出 ' + DB.records.length + ' 条');
         })();
+        break;
+
+      case 'acc-toggle':
+        state.openAcc = state.openAcc === el.dataset.id ? '' : el.dataset.id;
+        render(false);
+        break;
+
+      case 'goto-transfer':
+        state.screen = 'add';
+        state.addAmount = '';
+        state.addNote = '';
+        state.addSub = '';
+        state.addDate = todayStr();
+        state.addType = 'transfer';
+        render(true);
         break;
 
       case 'theme':
