@@ -1015,7 +1015,9 @@ a[href*="netlify.com"][target="_blank"]{
     DB.records.forEach(function (r) {
       if (monthOf(r.date) !== month) return;
       count++;
-      if (r.type === 'income') inc += r.amount; else exp += r.amount;
+      if (r.type === 'income') inc += r.amount;
+      else if (r.type === 'expense') exp += r.amount;
+      // 转账不算收支
     });
     return { expense: round2(exp), income: round2(inc), balance: round2(inc - exp), count: count };
   }
